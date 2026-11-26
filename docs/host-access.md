@@ -27,7 +27,7 @@ await awaitOperation(ctx.ui.navigation.history('back'));
 
 ```ts
 const prefs = await awaitOperation(ctx.settings.read('playback'));
-await awaitOperation(ctx.settings.update('playback', { volumeFade: true, volumeFadeMs: 1500 }));
+await awaitOperation(ctx.settings.update('playback', { volumeFade: true, volumeFadeMs: 400 }));
 const watch = await awaitOperation(
   ctx.settings.observe('preferences', 'mini', (values) => {
     // 此值与应用设置界面、Mini 使用同一所有者。
@@ -109,3 +109,5 @@ fallback.dispose();
 ```
 
 实际列表、播放栏、歌词页和 Mini 共用同一封面加载/裁切/像素密度路径。真实来源优先；主题变化只重新计算需要回退的封面。插件数据变化可调用 `invalidate()`；隐藏和池化释放加载源及观察，恢复时重算。撤权、账号变化及停用撤下贡献并恢复下一层或当前宿主占位。新会话需要重新注册被撤销的观察与全局贡献，可监听 `ctx.sessionInvalidated` 安排新会话工作；旧句柄始终失效。
+
+`playback.compatibilityMode` 固定为只读 `true`，不能通过 `update` 更改；目录中的 `writable` 会反映这一点。`volumeFadeMs` 支持 0–3000 毫秒。`defaultMvQuality` 支持 `fhd/hd/qhd/sd/ld`（1080P/720P/540P/432P/270P），默认1080P，当前 MV 的手动选流优先于默认值。

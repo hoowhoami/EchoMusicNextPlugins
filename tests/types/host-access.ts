@@ -28,6 +28,17 @@ async function useHost() {
   void address;
   const prefs = await awaitOperation(c.settings.read('playback'));
   const fade: number = prefs.volumeFadeMs;
+  const compatibility: true = prefs.compatibilityMode;
+  await awaitOperation(
+    c.settings.update('playback', { defaultMvQuality: 'fhd', volumeFadeMs: 250 }),
+  );
+  // @ts-expect-error fixed host policy cannot be changed
+  c.settings.update('playback', { compatibilityMode: false });
+  // @ts-expect-error only the supported MV quality keys are accepted
+  c.settings.update('playback', { defaultMvQuality: '4k' });
+  // @ts-expect-error automatic MV quality was removed
+  c.settings.update('playback', { defaultMvQuality: 'auto' });
+  void compatibility;
   await awaitOperation(c.settings.update('mini', { fontWeight: 780, alwaysOnTop: true }));
   const observer = await awaitOperation(
     c.settings.observe('playback', 'playback', (state) => {

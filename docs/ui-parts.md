@@ -43,6 +43,8 @@ append/prepend插入公开目标的视觉子项末/首；before/after插入其�
 
 当前公开区域及三端验收边界以宿主文档和实际ref为准。parts/styles是局部扩展机制；主题中心候选、完整播放页皮肤选择与Mini统一主题具有独立的选择/配置协议，不能用未选择主题的全局规则代替。
 
+动态贡献在目标及其祖先构造完成后匹配。异步加载尚未完成时，查询可能暂时没有匹配；使用动态贡献或观察匹配变化，不用固定延时猜测页面就绪。取消加载和离页会撤销对应实例。
+
 ## 通用界面贡献
 
 声明 `ui.composition` 后，`parts.contribute(id, selector, definition)` 持续匹配公开语义区域，包括以后创建的页面和虚拟委托。使用此能力时，宿主按需发现当前引擎的原生 Qt Quick 对象树；普通 Row、Column、Grid、Flow 和 Layout 不需要逐个改造或增加专用插槽。没有消费者时停止结构监听并释放自动节点。它返回可更新、可撤销的 `EchoUiContribution`，`matches` 提供每个实例的状态和错误。选择器新增 `parentId` 和 `owner`（宿主为 `@host`，其它为插件 ID）；引用提供 `parentId/layoutKind/layoutEngine/insertionPositions/automatic/owner/composable/contractVersion`。`insertionPositions` 和 `properties` 列出当前目标的真实能力；`layoutEngine` 区分 Layout 与原生定位器。ID 是本次实例的身份，批量规则可用 role/key/surface，单一位置优先用稳定 address 或 scope/ancestor 限定。

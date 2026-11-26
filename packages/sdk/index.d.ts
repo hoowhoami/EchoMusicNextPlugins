@@ -2605,8 +2605,9 @@ declare module 'echo:plugin-sdk' {
     queueMode: 'single' | 'context';
     defaultQuality:
       'standard' | 'higher' | 'flac' | 'hi_res' | 'viper_tape' | 'viper_clear' | 'viper_atmos';
+    defaultMvQuality: 'fhd' | 'hd' | 'qhd' | 'sd' | 'ld';
     autoPlayOnLaunch: boolean;
-    compatibilityMode: boolean;
+    readonly compatibilityMode: true;
     volumeFade: boolean;
     volumeFadeMs: number;
     viperQualityEnabled: boolean;
@@ -2732,7 +2733,7 @@ declare module 'echo:plugin-sdk' {
     ): EchoPluginOperation<Readonly<HostNetworkSettings>>;
     update(
       domain: 'playback',
-      patch: Partial<HostPlaybackSettings>,
+      patch: Partial<Omit<HostPlaybackSettings, 'compatibilityMode'>>,
     ): EchoPluginOperation<Readonly<HostPlaybackSettings>>;
     update(
       domain: 'shell',
