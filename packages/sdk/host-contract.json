@@ -118,6 +118,7 @@
     "lyricsPage",
     "tcp",
     "webServer",
+    "webSocket",
     "windows",
     "process",
     "serverIntercept",
@@ -205,6 +206,7 @@
     "net.tcp",
     "net.webServer",
     "net.webSocket",
+    "net.webSocket.client",
     "windows.custom",
     "permissions.resources",
     "ui.settings",
@@ -253,7 +255,7 @@
     "clipboard.write",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.9",
+  "hostVersion": "0.1.10",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
@@ -2694,6 +2696,12 @@
           "name": "tcp",
           "type": "EchoMusic::EchoPluginTcp*",
           "writable": false
+        },
+        {
+          "constant": true,
+          "name": "webSocket",
+          "type": "EchoMusic::EchoPluginWebSocketClient*",
+          "writable": false
         }
       ]
     },
@@ -4638,6 +4646,145 @@
           "constant": false,
           "name": "readyState",
           "type": "int",
+          "writable": false
+        }
+      ]
+    },
+    "EchoPluginWebSocketClient": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "drained",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "connect",
+          "parameters": ["QString", "QVariantMap"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "connect",
+          "parameters": ["QString"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        }
+      ],
+      "properties": []
+    },
+    "EchoPluginWebSocketConnection": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "changed",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "message",
+          "parameters": ["QVariant", "bool"],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "closed",
+          "parameters": ["int", "QString"],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "error",
+          "parameters": ["QString"],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "pong",
+          "parameters": ["double", "QByteArray"],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "sendText",
+          "parameters": ["QString"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "sendBytes",
+          "parameters": ["QByteArray"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "ping",
+          "parameters": ["QByteArray"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "ping",
+          "parameters": [],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "close",
+          "parameters": ["int", "QString"],
+          "returnType": "void",
+          "signal": false
+        },
+        {
+          "name": "close",
+          "parameters": ["int"],
+          "returnType": "void",
+          "signal": false
+        },
+        {
+          "name": "close",
+          "parameters": [],
+          "returnType": "void",
+          "signal": false
+        }
+      ],
+      "properties": [
+        {
+          "constant": true,
+          "name": "id",
+          "type": "QString",
+          "writable": false
+        },
+        {
+          "constant": true,
+          "name": "url",
+          "type": "QString",
+          "writable": false
+        },
+        {
+          "constant": true,
+          "name": "protocol",
+          "type": "QString",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "readyState",
+          "type": "int",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "closeCode",
+          "type": "int",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "closeReason",
+          "type": "QString",
           "writable": false
         }
       ]

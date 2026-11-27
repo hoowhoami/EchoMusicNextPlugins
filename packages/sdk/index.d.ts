@@ -242,6 +242,9 @@ declare module 'echo:plugin-sdk' {
     readonly sourceRevision: string;
     readonly positionMs: number;
     readonly durationMs: number;
+    readonly timelineKind: 'finite' | 'live' | 'unknown';
+    readonly live: boolean;
+    readonly seekable: boolean;
     readonly playbackRate: number;
     readonly isPlaying: boolean;
     readonly isAdvancing: boolean;
@@ -268,6 +271,9 @@ declare module 'echo:plugin-sdk' {
     readonly hasTrack: boolean;
     readonly positionMs: number;
     readonly durationMs: number;
+    readonly timelineKind: 'finite' | 'live' | 'unknown';
+    readonly live: boolean;
+    readonly seekable: boolean;
     readonly volume: number;
     readonly speed: number;
     readonly playMode: 0 | 1 | 2 | 3;
@@ -740,6 +746,7 @@ declare module 'echo:plugin-sdk' {
     readonly desktopBounds?: Partial<QtRect>;
   }
   export type ResourceCapability =
+    | 'webSocket'
     | 'tcp'
     | 'webServer'
     | 'windows'
@@ -3299,7 +3306,38 @@ declare module 'echo:plugin-sdk' {
     ): EchoPluginRegistration | null;
     close(): EchoPluginOperation;
   }
+  /** Outbound client; independent of the webServer listener capability. */
+  export interface WebSocketConnectOptions {
+    headers?: Record<string, string>;
+    protocols?: string[];
+    connectTimeoutMs?: number;
+  }
+  export interface EchoPluginWebSocketClient {
+    readonly drained: QtSignal;
+    connect(
+      url: string,
+      options?: WebSocketConnectOptions,
+    ): EchoPluginOperation<EchoPluginWebSocketConnection>;
+  }
+  export interface EchoPluginWebSocketConnection {
+    readonly id: string;
+    readonly url: string;
+    readonly protocol: string;
+    readonly readyState: number;
+    readonly closeCode: number;
+    readonly closeReason: string;
+    readonly changed: QtSignal;
+    readonly message: QtSignal<[data: string | ArrayBuffer, binary: boolean]>;
+    readonly closed: QtSignal<[code: number, reason: string]>;
+    readonly error: QtSignal<[message: string]>;
+    readonly pong: QtSignal<[elapsedMs: number, payload: ArrayBuffer]>;
+    sendText(text: string): EchoPluginOperation<number>;
+    sendBytes(bytes: ArrayBuffer): EchoPluginOperation<number>;
+    ping(bytes?: ArrayBuffer): EchoPluginOperation<number>;
+    close(code?: number, reason?: string): void;
+  }
   export interface EchoPluginNetwork {
+    readonly webSocket: EchoPluginWebSocketClient;
     readonly tcp: EchoPluginTcp;
     readonly drained: QtSignal;
     request(options: NetworkRequestOptions): EchoPluginOperation<NetworkResponse>;

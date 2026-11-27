@@ -62,3 +62,9 @@ awaitOperation(
 `play(key,index)` 在指定宿主队列开始播放；`append(key, tracks, placement)` 支持 `last`（普通追加）、`next`（插入候播头）与 `after`（候播尾）。`remove(key,revision,index)`、`move(key,revision,from,to)`、`clear(key,revision)` 使用快照的 revision。命令执行前若队列被替换/移除或行序发生变化，返回 `StaleQueue`，应重新读取快照，而不是盲目重试旧索引。账号切换、scope结束与调用者取消也会阻止排队命令。
 
 操作成功代表宿主接受命令；实际取址/解码/播放状态仍从 `ctx.player` 观察。插件不能通过队列输入写入宿主凭证、原始服务对象或临时地址。
+
+## HLS 音频直播
+
+音源解析器可直接返回 HTTP(S) HLS 清单 URL。宿主负责清单刷新、相对分片、解码、音量和系统媒体控制；插件无需维持另一套播放状态。
+
+`ctx.player.snapshot` 与 `ctx.player.clock` 的 `timelineKind` 为 `finite`、`live` 或 `unknown`，`live` 标记直播，`seekable` 表示当前输入能否跳转。皮肤按这些事实呈现，不用 `durationMs === 0` 判断直播。直播暂停后停止接收，恢复接入当前直播位置；首期不提供 DVR 回看。加密/DRM 与低延迟 HLS 不在本轮兼容范围内。

@@ -110,3 +110,37 @@ WebSocket 升级会检查路径、Host、Origin 和协商协议。升级请求�
 连接提供 text/binary message、closed、error、pong 信号和 sendText/sendBytes/ping/close。默认最多 16 条连接、单消息 1 MiB、发送缓冲 4 MiB；上限分别为 64、8 MiB、32 MiB。慢消费者的工作线程到插件消息队列也有上限，超过后关闭连接。ping 内容最多 125 字节。
 
 每种 handler 同时保留一个有效注册，替换或 dispose 会撤销旧注册。`onConnection` 可返回清理函数。`awaitOperation(ctx.webServer.close())` 关闭监听、连接和待处理请求；之后可以重新 listen。取消 listen、账号变化、撤权或停用也会关闭资源。停用后的异步结果不会重新打开端口。
+
+## 主动连接远端 WebSocket
+
+插件声明 `webSocket` capability 和 `net.webSocket.client` feature。该权限单独授权、可在插件管理中撤销；不需要 `tcp`、`webServer` 或 `unrestrictedNetwork`。`ctx.webServer` 继续负责本机入站连接，`net.webSocket` feature 继续表示原有入站消息能力。
+
+```ts
+const socket = await awaitOperation(
+  ctx.net.webSocket.connect('wss://example.com/feed', {
+    protocols: ['feed-v1'],
+    headers: { Authorization: 'Bearer plugin-owned-token' },
+    connectTimeoutMs: 10000,
+  }),
+);
+socket.message.connect((data, binary) => {
+  // binary=true 时 data 为 ArrayBuffer；否则为 string。
+});
+socket.closed.connect((code, reason) => {
+  // 正常关闭时也可读取 socket.closeCode / socket.closeReason。
+});
+socket.error.connect((message) => {});
+await awaitOperation(socket.sendText('subscribe'));
+await awaitOperation(socket.sendBytes(new Uint8Array([0, 255]).buffer));
+socket.close(1000, 'done');
+```
+
+支持 `ws://` 与 `wss://`。TLS 始终校验服务端证书和主机名，使用宿主信任根；不提供跳过校验选项。远端连接沿宿主网络路由执行系统/固定/PAC代理与绕过规则，不自动直连重试。回环地址仍受 [Qt socket 的原生直连例外](https://doc.qt.io/qt-6/qnetworkproxy.html#details)约束。握手失败以 `NetworkError`、证书失败以 `TlsError`、握手超时以 `Timeout` 结束 connect 操作。`connectTimeoutMs` 默认10000，可设1..120000。无自动重连。
+
+`protocols` 最多16个不重复的协议 token，每个最多128字符；`headers` 最多32KiB，不可覆盖 Host、Connection、Upgrade、Proxy-Authorization 或 Sec-WebSocket-*。地址不接受内嵌凭证或 fragment。WebSocket 握手凭证由插件显式提供的 header 决定，不注入宿主账号，也不向目标服务披露代理凭证。
+
+连接成功后 `readyState` 为1，主动关闭进入2，关闭后为3。`sendText/sendBytes/ping` 的操作成功表示数据已交给传输缓冲，结果为载荷字节数，不表示远端已收到。连接建立后的网络错误经 `error` 通知，关闭经 `closed(code, reason)` 通知；保留关闭后的只读信息。关闭码可用1000..1014（排除1004/1005/1006）或3000..4999，原因最多123个UTF-8字节；无效参数触发 error 并保留连接。ping最多125字节。
+
+每个scope最多16个连接（含握手）、单条消息1MiB、每连接写缓冲4MiB；scope派发最多64个在途操作/8MiB载荷，接收交付最多128事件/8MiB。发送超限返回 `InvalidArgument` 或 `Backpressure`；接收超限关闭连接。主动关闭等待最多5秒后中止。
+
+取消connect或发送操作会中止该连接。换账号、撤权、scope退休、重载及停用会取消握手和在途操作，立即撤销句柄并在后台关闭连接；已排队消息不再投递，也不向退休资源发出关闭/变更回调。插件应通过自身停用清理解除引用，不等待资源退休后的回调。
