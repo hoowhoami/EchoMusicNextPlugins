@@ -33,7 +33,7 @@
   "contexts": ["main"],
   "tags": ["频谱", "可视化"],
   "distribution": {
-    "artifact": "artifacts/spectrum-visualizer-1.0.3.echomod",
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/spectrum-visualizer-v1.0.3/spectrum-visualizer-1.0.3.echomod",
     "sha256": "caa9a8c618d7dc53ed5d179a341bf1fb227ae920e9d5ccaedb48221f57db654d"
   }
 }

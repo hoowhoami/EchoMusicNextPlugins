@@ -66,7 +66,7 @@
     "maxCommands": 128
   },
   "distribution": {
-    "artifact": "artifacts/folia-lyrics-skin-1.0.4.echomod",
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.4/folia-lyrics-skin-1.0.4.echomod",
     "sha256": "825bd238a60b6f82a8e0405557d93432382a31c44e7471551dad2909e99e5fa3"
   }
 }

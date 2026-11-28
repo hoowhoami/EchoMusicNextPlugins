@@ -28,7 +28,7 @@
   "contexts": ["main"],
   "tags": ["备份", "WebDAV", "存储"],
   "distribution": {
-    "artifact": "artifacts/webdav-backup-1.0.1.echomod",
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/webdav-backup-v1.0.1/webdav-backup-1.0.1.echomod",
     "sha256": "0cbcad94b2dee0772ca2e368d9744c73b8eeb69f2f6ee7e1abb3bb055e9c089d"
   }
 }

@@ -17,7 +17,7 @@
   "contexts": ["main"],
   "tags": ["主题", "动态", "特效"],
   "distribution": {
-    "artifact": "artifacts/dynamic-themes-1.0.2.echomod",
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/dynamic-themes-v1.0.2/dynamic-themes-1.0.2.echomod",
     "sha256": "a3782ac8557605ab9f41a38730918150d3b81719cae60dc219f660be43002dd0"
   }
 }
