@@ -22,7 +22,7 @@ import { sdkRoot, readJson, loadContract, rangeContains } from './contract.mjs';
 import { packPluginArchive, unpackPluginArchive } from './archives.mjs';
 import { dependencyOrder } from './dependencies.mjs';
 import { bakeShaders, validateShader } from './shaders.mjs';
-import { readIndex, indexEntry, publicationEntry, parseEntry } from './index.mjs';
+import { readIndex, indexEntry, publicationEntry, parseEntry, releaseLocation } from './index.mjs';
 
 const maximumBytes = 128 * 1024 * 1024;
 const validateSchema = new Ajv({ allErrors: true, strict: true }).compile(
@@ -418,11 +418,12 @@ export async function prepareIndex(root) {
       );
   }
   const destinations = await buildIndex(root);
-  await mkdir(path.join(root, 'artifacts'), { recursive: true });
+  const publications = path.join(root, 'dist/publications');
+  await mkdir(publications, { recursive: true });
   for (let i = 0; i < sources.length; ++i) {
     const { manifest, source } = sources[i];
     const filename = `${manifest.id}-${manifest.version}.echomod`;
-    const artifact = `artifacts/${filename}`;
+    const { artifact } = releaseLocation(config.repository, manifest);
     const file = path.join(root, 'dist', filename);
     const entry = await indexEntry(file, {
       repo: config.repository,
@@ -436,10 +437,9 @@ export async function prepareIndex(root) {
     if (entry.ref && entry.ref !== 'HEAD') portable.ref = entry.ref;
     if (previous >= 0) published.original.plugins[previous] = portable;
     else published.original.plugins.push(portable);
-    await writeFile(path.join(root, artifact), await readFile(file));
     const publication = await publicationEntry(file, { artifact });
-    // The complete publication moves atomically after its package is present.
-    const manifestFile = path.join(source, 'manifest.json');
+    // Candidate metadata stays beside local outputs until the asset is published.
+    const manifestFile = path.join(publications, `${manifest.id}.json`);
     const pending = `${manifestFile}.${randomUUID()}.tmp`;
     try {
       await writeFile(pending, `${JSON.stringify(publication, null, 2)}\n`);

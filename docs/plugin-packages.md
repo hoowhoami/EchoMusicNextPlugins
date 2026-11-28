@@ -6,14 +6,14 @@ SDK/tools1.0.0正式生成`.echomod`文件；普通开发目录仍用于编辑�
 
 ## 统一命名
 
-| 层级         | 名称与职责                                                                                |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| 产品扩展     | 插件 / Plugin，管理、安装、依赖与启停使用同一套模型                                       |
-| 分发文件     | `.echomod` 插件包，manifest 的 `format` 为 `echomod`                                      |
-| 作者接口     | `EchoMusic.PluginSdk` / `echo:plugin-sdk`，依赖协作使用 `ctx.plugins` 与 `pluginService`  |
-| 编辑源码     | `plugins/<pluginId>/`                                                                     |
-| 官方发布包   | `artifacts/<pluginId>-<version>.echomod`，由作者 manifest 的 `distribution.artifact` 指向 |
-| 临时构建输出 | `dist/`，不作为第二类扩展或安装状态                                                       |
+| 层级         | 名称与职责                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| 产品扩展     | 插件 / Plugin，管理、安装、依赖与启停使用同一套模型                                                  |
+| 分发文件     | `.echomod` 插件包，manifest 的 `format` 为 `echomod`                                                 |
+| 作者接口     | `EchoMusic.PluginSdk` / `echo:plugin-sdk`，依赖协作使用 `ctx.plugins` 与 `pluginService`             |
+| 编辑源码     | `plugins/<pluginId>/`                                                                                |
+| 官方发布包   | GitHub Releases 附件 `<pluginId>-<version>.echomod`，由作者 manifest 的 `distribution.artifact` 指向 |
+| 临时构建输出 | `dist/`，不作为第二类扩展或安装状态                                                                  |
 
 原生 DSP 使用独立音频 ABI 与生命周期，其音频处理职责与上述插件管理分开。
 
@@ -62,11 +62,35 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 
 `publish-manifest` 从实际包提取清单并计算哈希，原子写入指定 manifest；省略 `--out` 输出 JSON。上述命令不上传或推送。后续版本只需更新作者仓库的包与 manifest，官方索引不动；先确保包地址可下载，再提交新 manifest，历史版本包应保留以便已刷新客户端完成安装。
 
-本仓库的 `echo-plugin.build.json` 明确本地构建集合。`prepare-index` 构建本地插件，将包复制到 `artifacts/`，自动更新作者 manifest 的 `distribution`，首次添加本地定位并保留第三方条目。`check-index` 离线校验定位；`check-published` 联网校验每个作者 manifest、包哈希与包内完整清单。频谱继续同仓维护，第三方无需将源码迁入官方源。
+本仓库的 `echo-plugin.build.json` 明确本地构建集合。`prepare-index` 构建本地插件，将包与开发目录保留在 `dist/`，将含 Release 地址的候选清单写入 `dist/publications/<pluginId>.json`；源码 manifest 的版本与 `distribution` 不变，避免提前宣告尚未上传的包。它只在首次添加或定位变化时更新本地索引，并保留第三方条目。`check-index` 离线校验定位；`check-published` 联网校验每个作者 manifest、包哈希与包内完整清单。频谱继续同仓维护，第三方无需将源码迁入官方源。
 
 发布校验可通过 `check-published --scope official|third-party|all` 分开运行，默认 `all`。官方范围按作者仓库是否等于 `echo-plugin.build.json.repository`（或 `--repo`）判断，显式填写同仓 `repo` 仍属官方。`npm run check:published:official` 与 `npm run check:published:third-party` 分别提供对应入口。GitHub Actions 的 `Plugin SDK and packages` 只构建和校验官方插件并保存安装包；`Third-party plugin publications` 独立校验第三方发布，失败不影响官方打包。两个工作流都仅手动触发。
 
-手动运行官方工作流时，`publish` 默认开启，`plugin_versions` 指定要发布的官方插件及版本，例如 `{"folia-lyrics-skin":"1.0.4"}`。三个平台检查全部通过后，发布任务从同一提交与完整预编译缓存构建指定版本，将 `artifacts/` 中的新包和匹配的作者清单作为同一个 Git 提交推送到 `main`，并将正式包保存为 Actions 的 `published-plugins` 产物；`candidate-plugins-*` 仅为各平台的源码版本验收包。历史包保留，同版本不同内容拒绝覆盖；未选择的插件、第三方索引及 changelog 不变。构建期间 `main` 前进则停止发布，需从最新提交重新运行。关闭 `publish` 可只构建验收，其他分支也只构建验收。
+### 官方 Release 发布
+
+在 `main` 手动运行 `Plugin SDK and packages`，`publish` 控制是否执行发布，`plugin_versions` 为明确的插件与版本映射（例如 `{"folia-lyrics-skin":"1.0.5"}`，版本由维护者选择）。关闭 `publish` 或从其它分支触发时仅构建检查。
+
+三个平台检查全部通过后，发布器从同一提交与完整三端着色器缓存构建选定包。每个插件版本使用独立标签 `<pluginId>-v<version>`，例如：
+
+```text
+https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.5/folia-lyrics-skin-1.0.5.echomod
+```
+
+发布顺序为：校验整批候选与已有版本，创建 Release 草稿，上传 `.echomod` 并核对附件大小和 SHA-256，公开 Release 后匿名下载核验，再以一个普通 Git 提交更新匹配的源码 manifest。包不提交到 Git，官方索引与第三方条目不变；`build/published-plugins/` 和同名 Actions 产物只保存本次发布副本，不作为客户端下载地址。Release 不设为仓库的 Latest，安装按清单中的固定版本地址进行。
+
+已存在的相同版本必须保持相同字节，禁止删除或覆盖已上传附件、重定向标签；失败上传在草稿中留下的空 starter 对象可清理后重试。相同内容重跑会复用已有附件；中途留下的草稿可继续上传。任一上传、公开下载或哈希校验失败，都不会提前切换清单或移除旧包。若部分 Release 已成功而后续失败，保留它们供重跑复用。构建或上传期间 `main` 前进会停止清单提交；推送也不使用 force，维护者从最新提交重跑。CI 使用仅发布任务具有的 `contents: write` 与 `GH_TOKEN`，客户端下载不需要凭证。
+
+### 开发者操作
+
+日常开发仍在现有仓库中修改源码、执行 `npm run check`、`npm test` 和 `npm run build`，不手工提交 `.echomod`。正式发布时维护者从 `main` 手动触发工作流，填写本次插件及目标版本；CI 自动生成 `<pluginId>-v<version>` 标签、上传附件、计算并回写下载地址和哈希，不要求开发者手工操作这些字段。
+
+发布使用同仓 GitHub Actions 自带的 token，仅发布任务需要 `contents: write`；无需新增仓库、服务器或在播放器中配置 GitHub Token，也不增加开发工具依赖。版本内容变更必须选择新版本；发布期间 `main` 前进时从最新提交重跑。Releases 列表和仓库级订阅仍会包含各插件的发布，插件市场的更新发现始终以各作者 manifest 为准。
+
+### 从 Git 中的旧包迁移
+
+`plugin_versions` 默认 `{}`，表示仅迁移当前分支仍跟踪的 `artifacts/*.echomod`，不重建已发布包、不改版本号。发布器将全部历史版本包的原始字节上传到对应 Release；核对当前作者清单与旧包一致，并在全部附件公开可下载后，切换当前清单、以普通提交移除这些受跟踪文件。`.gitignore` 排除后续成品包。没有旧包时，空映射重跑不产生变更。
+
+迁移提交执行前，旧清单与 Git 包继续提供下载，避免切换期间断链。迁移脚本只做普通提交，不自动重写 Git 历史，因此不会立即缩小已有完整克隆的 `.git`。单独清理旧包历史时，须另行明确授权、保留完整 Git 备份，确认 Release 附件及当前清单可用后再过滤 `artifacts/`；重写后协作者应重新克隆或按维护者提供的新提交重新同步，避免把旧历史推回。新版本可在迁移同批明确指定，仍遵循同版本字节不可变规则。第三方作者继续支持 HTTPS 地址或原有相对路径，协议不变。
 
 ## 支持平台
 

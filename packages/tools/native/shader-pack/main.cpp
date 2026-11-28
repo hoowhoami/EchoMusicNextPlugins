@@ -119,8 +119,9 @@ int main(int argc, char **argv)
     QCoreApplication app(argc, argv);
     try {
         const auto args = app.arguments();
-        if (QString::fromLatin1(qVersion()) != "6.12.0" || args.size() < 3)
-            throw std::runtime_error("Requires Qt6.12.0 and inspect/extract/add/merge arguments");
+        if (qstrcmp(qVersion(), QT_VERSION_STR) != 0 || args.size() < 3)
+            throw std::runtime_error(
+                "Requires the compiled Qt version and inspect/extract/add/merge arguments");
         auto shader = load(args[2]);
         if (args[1] == "inspect" && args.size() == 3) {
             QJsonArray keys;

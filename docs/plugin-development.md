@@ -16,7 +16,7 @@ manifest.entry指产物路径，plugin.config.json声明源码和静态资源：
 
 跨仓库索引只收录 `id/repo/ref/path`，作者清单的 `distribution` 提供包地址和哈希。发布命令及平台声明见 [包与依赖](plugin-packages.md)；`requires.platforms` 可限制支持的系统，省略表示所有平台。
 
-本地构建清单在 `echo-plugin.build.json`，与公开索引分开。`build-index` 构建其中明确列出的本地插件；`prepare-index` 更新同仓插件的 artifacts 与索引，保留第三方条目；`check-index` 不读取第三方本地源码；`check-published` 联网校验每条作者清单和实际包。频谱仍在本仓库维护，第三方可独立维护仓库。生成入口只需放在 .echomod 内。
+本地构建清单在 `echo-plugin.build.json`，与公开索引分开。`build-index` 构建其中明确列出的本地插件；`prepare-index` 将候选清单与包写入 dist，仅更新索引定位并保留第三方条目；正式包先上传 GitHub Releases 并验证，再更新作者 manifest；`check-index` 不读取第三方本地源码；`check-published` 联网校验每条作者清单和实际包。频谱仍在本仓库维护，第三方可独立维护仓库。生成入口只需放在 .echomod 内。
 
 ## 类型和Qt环境
 

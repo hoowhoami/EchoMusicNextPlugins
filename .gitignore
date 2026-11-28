@@ -8,3 +8,7 @@ build/
 
 .planning
 AGENTS.md
+
+# Release packages are local outputs; legacy tracked packages are removed by migration.
+/artifacts/
+*.echomod

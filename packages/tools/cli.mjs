@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|favorites] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -136,9 +136,16 @@ try {
       const spectrum = destinations.find((destination) =>
         path.basename(destination).startsWith('spectrum-visualizer-'),
       );
-      if (values.suite && !['all', 'ui'].includes(values.suite))
+      if (values.suite && !['all', 'ui', 'favorites'].includes(values.suite))
         throw new Error('Unknown host test suite');
+      const favoriteTests = [
+        'favoriteProviderPageAndPlayerbarStaySynchronized',
+        'favoriteProviderErrorsCancellationAndNamespaces',
+        'favoriteProviderTimeoutAbortsLinkedOperation',
+        'favoriteProviderReplacementAndAccountRetireOldResults',
+      ];
       const compositionTests = [
+        ...favoriteTests,
         'nativeUiActionsCommitBusinessIntent',
         'nativeUiModelSelectionAndLiveCells',
         'nativeUiModelRelativeOrderAndRejectedRevision',
@@ -184,71 +191,73 @@ try {
       ];
       const result = await execute(
         path.resolve(values['runtime-test']),
-        [
-          'platformManifestValidationAndDependencies',
-          'platformInstallationUpdateAndStartup',
-          'platformCatalogCacheAndProductionCard',
-          'pluginCardStateChangesPreserveDelegateAndScroll',
-          'pluginCardPresentationStates',
-          ...compositionTests,
-          ...(spectrum ? ['builtAuthorPackageCommands'] : []),
-          ...(values.suite === 'ui'
-            ? []
-            : [
-                'graphicsValidationOwnershipAndAccount',
-                'graphicsMultipleTargetsMipRenderingAndLifetime',
-                'graphicsIndirectGpuArgumentsAndRetirement',
-                'graphicsTextureArraysTransfersAndLifetime',
-                'graphicsCubeVolumeSlicesAndRecovery',
-                'graphicsSharedResourcesScopesDevicesAndRecovery',
-                'graphicsQtTextureSourcesLifecycle',
-                'graphicsNativeGlyphAtlasLifecycle',
-                'graphicsMultipleStreamsInstancesAndReflection',
-                'appearancePreviewCatalogAndFloatingIsolation',
-                'appearanceMaterialsAndRouteLifecycle',
-                'floatingWindowsNativeStateAuthorizationAndObservation',
-                'publicPluginCatalogCommandsAndRetirement',
-                'publicPluginCatalogScopeAccountAndReplacement',
-                'playbackClockNativeSamplesAndPluginLifetime',
-                'temporaryAppearancePriorityLiveBaseAndRevocation',
-                'applicationIconsPriorityNativeOwnersAndCancellation',
-                'completeAudioMetadataRealFilesAndCancellation',
-                'shortcutIconTransactionPreservesCurrentFields',
-                ...(process.env.ECHO_TEST_NATIVE_GPU
-                  ? [
-                      'graphicsNativePixelsComputeAndRecovery',
-                      'graphicsOrderedTransfersMipmapsAndCompletion',
-                    ]
-                  : []),
-                'authSnapshotAuthorizationCurrentSessionAndCancellation',
-                'pluginClipboardWritesAndScopeCancellation',
-                'pluginMainWindowDialogsLifecycle',
-                'pluginDialogReservedHeightLifecycle',
-                'hostNavigationRoutesHistoryCancellationAndAccount',
-                'hostSettingsPersistenceSubscriptionsAndRevocation',
-                'hostActionsDynamicAsyncAndLifecycle',
-                'hostActionsProductionHoverBadgeAndBusy',
-                'hostCoverFallbackPriorityErrorsThemeAndRetirement',
-                'hostAccessAuthorizationCancellationAndDisable',
-                'processAuthorizationOwnershipAndTreeRetirement',
-                'processCancellationAccountAndContentGrant',
-                'hostInterceptorsPriorityForwardOnceAndOrigin',
-                'hostInterceptorsCancellationRetirementAndErrors',
-                'hostInterceptorAuthorizationRevocationAndSessionIsolation',
-                'hostTransportMocksRecoveryAndCancellation',
-                'customWindowsRealEntryScopesAndRetirement',
-                'tcpRealBinaryCancellationAndRevocation',
-                'outboundWebSocketDuplexAndClose',
-                'outboundWebSocketErrorsAuthorizationAndLimits',
-                'outboundWebSocketTls',
-                'outboundWebSocketLifecycle',
-                'outboundWebSocketHostProxy',
-                'tcpHalfCloseReceivesResponseAfterFin',
-                'localHttpRealRequestsChunkingAndErrors',
-                'localWebSocketUpgradeBinaryPingAndLimits',
-                'resourceAccountAndDisableDrainRealTransports',
-              ]),
-        ],
+        values.suite === 'favorites'
+          ? favoriteTests
+          : [
+              'platformManifestValidationAndDependencies',
+              'platformInstallationUpdateAndStartup',
+              'platformCatalogCacheAndProductionCard',
+              'pluginCardStateChangesPreserveDelegateAndScroll',
+              'pluginCardPresentationStates',
+              ...compositionTests,
+              ...(spectrum ? ['builtAuthorPackageCommands'] : []),
+              ...(values.suite === 'ui'
+                ? []
+                : [
+                    'graphicsValidationOwnershipAndAccount',
+                    'graphicsMultipleTargetsMipRenderingAndLifetime',
+                    'graphicsIndirectGpuArgumentsAndRetirement',
+                    'graphicsTextureArraysTransfersAndLifetime',
+                    'graphicsCubeVolumeSlicesAndRecovery',
+                    'graphicsSharedResourcesScopesDevicesAndRecovery',
+                    'graphicsQtTextureSourcesLifecycle',
+                    'graphicsNativeGlyphAtlasLifecycle',
+                    'graphicsMultipleStreamsInstancesAndReflection',
+                    'appearancePreviewCatalogAndFloatingIsolation',
+                    'appearanceMaterialsAndRouteLifecycle',
+                    'floatingWindowsNativeStateAuthorizationAndObservation',
+                    'publicPluginCatalogCommandsAndRetirement',
+                    'publicPluginCatalogScopeAccountAndReplacement',
+                    'playbackClockNativeSamplesAndPluginLifetime',
+                    'temporaryAppearancePriorityLiveBaseAndRevocation',
+                    'applicationIconsPriorityNativeOwnersAndCancellation',
+                    'completeAudioMetadataRealFilesAndCancellation',
+                    'shortcutIconTransactionPreservesCurrentFields',
+                    ...(process.env.ECHO_TEST_NATIVE_GPU
+                      ? [
+                          'graphicsNativePixelsComputeAndRecovery',
+                          'graphicsOrderedTransfersMipmapsAndCompletion',
+                        ]
+                      : []),
+                    'authSnapshotAuthorizationCurrentSessionAndCancellation',
+                    'pluginClipboardWritesAndScopeCancellation',
+                    'pluginMainWindowDialogsLifecycle',
+                    'pluginDialogReservedHeightLifecycle',
+                    'hostNavigationRoutesHistoryCancellationAndAccount',
+                    'hostSettingsPersistenceSubscriptionsAndRevocation',
+                    'hostActionsDynamicAsyncAndLifecycle',
+                    'hostActionsProductionHoverBadgeAndBusy',
+                    'hostCoverFallbackPriorityErrorsThemeAndRetirement',
+                    'hostAccessAuthorizationCancellationAndDisable',
+                    'processAuthorizationOwnershipAndTreeRetirement',
+                    'processCancellationAccountAndContentGrant',
+                    'hostInterceptorsPriorityForwardOnceAndOrigin',
+                    'hostInterceptorsCancellationRetirementAndErrors',
+                    'hostInterceptorAuthorizationRevocationAndSessionIsolation',
+                    'hostTransportMocksRecoveryAndCancellation',
+                    'customWindowsRealEntryScopesAndRetirement',
+                    'tcpRealBinaryCancellationAndRevocation',
+                    'outboundWebSocketDuplexAndClose',
+                    'outboundWebSocketErrorsAuthorizationAndLimits',
+                    'outboundWebSocketTls',
+                    'outboundWebSocketLifecycle',
+                    'outboundWebSocketHostProxy',
+                    'tcpHalfCloseReceivesResponseAfterFin',
+                    'localHttpRealRequestsChunkingAndErrors',
+                    'localWebSocketUpgradeBinaryPingAndLimits',
+                    'resourceAccountAndDisableDrainRealTransports',
+                  ]),
+            ],
         {
           env: {
             ...process.env,

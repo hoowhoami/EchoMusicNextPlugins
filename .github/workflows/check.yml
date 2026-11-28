@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Commit verified packages and author manifests back to main
+        description: Publish Release assets, then commit verified manifests to main
         type: boolean
         default: true
       plugin_versions:
-        description: Official plugin versions to publish as a JSON object
+        description: New plugin versions as JSON; {} only migrates existing Git packages
         type: string
-        default: '{"folia-lyrics-skin":"1.0.4"}'
+        default: '{}'
 concurrency:
   group: plugin-packages-${{ github.ref }}
   cancel-in-progress: false
@@ -147,6 +147,7 @@ jobs:
       ECHO_NATIVE_SHADER_PACKS: ${{ github.workspace }}/build/portable-packs
       ECHO_SHADER_PACK_TOOL: ${{ github.workspace }}/build/shader-tool/echo-plugin-shader-pack
       PLUGIN_RELEASE_VERSIONS: ${{ inputs.plugin_versions }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -166,9 +167,11 @@ jobs:
         run: |
           cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(qtpaths --query QT_INSTALL_PREFIX)"
           cmake --build build/shader-tool --config Release --parallel 4
-      - name: Publish verified packages and matching manifests
+      - name: Publish Release assets and matching manifests
+        id: publication
         run: npm run publish:ci
       - uses: actions/upload-artifact@v4
+        if: steps.publication.outputs.count != '0'
         with:
           name: published-plugins
           path: build/published-plugins/*.echomod

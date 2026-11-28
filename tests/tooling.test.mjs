@@ -180,7 +180,9 @@ test('stable author locators discover updates through manifests and verify packa
   const { source, output } = await author(t);
   const repository = path.dirname(source);
   const indexFile = path.join(repository, 'echo-plugins.json');
-  const manifestFile = path.join(source, 'manifest.json');
+  const sourceManifest = path.join(source, 'manifest.json');
+  const originalSource = await readFile(sourceManifest);
+  const manifestFile = path.join(repository, 'dist/publications/spectrum-visualizer.json');
   await writeFile(indexFile, JSON.stringify({ schemaVersion: 2, plugins: [] }));
   await writeFile(
     path.join(repository, 'echo-plugin.build.json'),
@@ -192,14 +194,23 @@ test('stable author locators discover updates through manifests and verify packa
   const [locator] = index.plugins;
   assert.deepEqual(locator, { id: 'spectrum-visualizer', path: 'source' });
   const first = JSON.parse(await readFile(manifestFile, 'utf8'));
-  assert.equal(first.distribution.artifact, 'artifacts/spectrum-visualizer-1.0.0.echomod');
+  assert.equal(
+    first.distribution.artifact,
+    'https://github.com/test/official/releases/download/spectrum-visualizer-v1.0.0/spectrum-visualizer-1.0.0.echomod',
+  );
   assert.deepEqual(
-    await readFile(path.join(repository, first.distribution.artifact)),
+    await readFile(sourceManifest),
+    originalSource,
+    'preparation must not advertise an unpublished asset',
+  );
+  await assert.rejects(stat(path.join(repository, 'artifacts')));
+  assert.deepEqual(
+    await readFile(path.join(output, 'spectrum-visualizer-1.0.0.echomod')),
     await readFile(path.join(output, 'spectrum-visualizer-1.0.0.echomod')),
   );
   assert.equal(
     Object.hasOwn(
-      await validatePackage(path.join(repository, first.distribution.artifact)),
+      await validatePackage(path.join(output, 'spectrum-visualizer-1.0.0.echomod')),
       'distribution',
     ),
     false,
@@ -208,7 +219,7 @@ test('stable author locators discover updates through manifests and verify packa
     const url = new URL(decodeURIComponent(req.url.slice(1)));
     const resource = url.pathname.endsWith('manifest.json')
       ? manifestFile
-      : path.join(repository, decodeURIComponent(url.pathname.split('/HEAD/')[1]));
+      : path.join(output, decodeURIComponent(url.pathname.split('/').at(-1)));
     res.end(await readFile(resource));
   });
   server.listen(0, '127.0.0.1');
@@ -220,7 +231,7 @@ test('stable author locators discover updates through manifests and verify packa
   const fetcher = (url, options) =>
     fetch(`http://127.0.0.1:${server.address().port}/${encodeURIComponent(url)}`, options);
   assert.equal((await checkPublished(repository, { fetcher }))[0].version, '1.0.0');
-  await writeFile(manifestFile, JSON.stringify({ ...first, version: '1.0.1' }));
+  await writeFile(sourceManifest, JSON.stringify({ ...first, version: '1.0.1' }));
   await prepareIndex(repository);
   assert.equal(await readFile(indexFile, 'utf8'), originalIndex);
   const second = JSON.parse(await readFile(manifestFile, 'utf8'));
@@ -228,7 +239,7 @@ test('stable author locators discover updates through manifests and verify packa
   assert.equal((await checkPublished(repository, { fetcher }))[0].version, '1.0.1');
   // Publication metadata cannot recursively enter the package or alter a rebuild's hash.
   assert.equal((await buildPluginArchive(source, output)).sha256, second.distribution.sha256);
-  const independent = await indexEntry(path.join(repository, second.distribution.artifact), {
+  const independent = await indexEntry(path.join(output, 'spectrum-visualizer-1.0.1.echomod'), {
     repo: 'https://github.com/another/independent.git/',
     path: '',
   });
@@ -236,9 +247,12 @@ test('stable author locators discover updates through manifests and verify packa
   assert.equal(parsed.repository, 'another/independent');
   assert.equal(parsed.ref, 'HEAD');
   assert.match(parsed.manifestUrl, /HEAD\/manifest.json$/);
-  const publication = await publicationEntry(path.join(repository, second.distribution.artifact), {
-    artifact: 'https://github.com/another/independent/releases/download/v1/plugin.echomod',
-  });
+  const publication = await publicationEntry(
+    path.join(output, 'spectrum-visualizer-1.0.1.echomod'),
+    {
+      artifact: 'https://github.com/another/independent/releases/download/v1/plugin.echomod',
+    },
+  );
   assert.equal(
     parsePublication(publication, parsed).artifactUrl,
     publication.distribution.artifact,

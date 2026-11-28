@@ -3,6 +3,16 @@ description: Install the pinned Qt SDK, including the Windows split MSVC reposit
 runs:
   using: composite
   steps:
+    - name: Read the exported SDK Qt version
+      id: contract
+      shell: bash
+      run: |
+        node --input-type=module <<'JS'
+        import { readFileSync, appendFileSync } from 'node:fs';
+        const { qtVersion } = JSON.parse(readFileSync('packages/sdk/host-contract.json', 'utf8'));
+        if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(qtVersion)) throw Error('Invalid SDK Qt version');
+        appendFileSync(process.env.GITHUB_OUTPUT, `version=${qtVersion}\n`);
+        JS
     - uses: actions/setup-python@v6
       if: runner.os == 'Windows'
       with:
@@ -11,13 +21,14 @@ runs:
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
+        $qtVersion = '${{ steps.contract.outputs.version }}'
         python -m pip install aqtinstall==3.3.0 py7zr==1.1.0
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        python "$env:GITHUB_WORKSPACE/scripts/qt_download.py" install-qt windows desktop 6.12.0 win64_msvc2022_64 --outputdir "$env:GITHUB_WORKSPACE/build/ci-qt" --modules qtshadertools --base https://download.qt.io --timeout 30
+        python "$env:GITHUB_WORKSPACE/scripts/qt_download.py" install-qt windows desktop $qtVersion win64_msvc2022_64 --outputdir "$env:GITHUB_WORKSPACE/build/ci-qt" --modules qtshadertools --base https://download.qt.io --timeout 30
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $prefix = Join-Path $env:GITHUB_WORKSPACE 'build/ci-qt/6.12.0/msvc2022_64'
+        $prefix = Join-Path $env:GITHUB_WORKSPACE "build/ci-qt/$qtVersion/msvc2022_64"
         $installedVersion = & "$prefix/bin/qmake.exe" -query QT_VERSION
-        if ($LASTEXITCODE -ne 0 -or $installedVersion.Trim() -ne '6.12.0') { throw 'Qt SDK version mismatch' }
+        if ($LASTEXITCODE -ne 0 -or $installedVersion.Trim() -ne $qtVersion) { throw 'Qt SDK version mismatch' }
         "$prefix/bin" >> $env:GITHUB_PATH
         "QT_ROOT_DIR=$prefix" >> $env:GITHUB_ENV
         "CMAKE_PREFIX_PATH=$prefix" >> $env:GITHUB_ENV
@@ -26,5 +37,5 @@ runs:
     - uses: jurplel/install-qt-action@v4
       if: runner.os != 'Windows'
       with:
-        version: '6.12.0'
+        version: ${{ steps.contract.outputs.version }}
         modules: 'qtshadertools'

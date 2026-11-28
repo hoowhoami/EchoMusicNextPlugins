@@ -286,7 +286,13 @@ declare module 'echo:plugin-sdk' {
     readonly sourceNotice: string;
     readonly sourceNoticeCode: string;
     readonly favorite: boolean;
+    /** True during an explicit favorite read or write. */
     readonly favoriteBusy: boolean;
+    readonly favoriteLoading: boolean;
+    readonly favoriteAvailable: boolean;
+    /** False means unknown, rather than a confirmed unfavorited state. */
+    readonly favoriteKnown: boolean;
+    readonly favoriteError: string;
     readonly personalFm: boolean;
     readonly fm: {
       readonly signedIn: boolean;
@@ -302,6 +308,7 @@ declare module 'echo:plugin-sdk' {
     readonly lyrics: LyricsInfo;
   }
   export type PlaybackEvent =
+    | 'favoritechange'
     | 'trackchange'
     | 'statechange'
     | 'play'
@@ -1083,6 +1090,36 @@ declare module 'echo:plugin-sdk' {
       },
     ) => AudioSourceResult | Promise<AudioSourceResult>;
   }
+  export interface FavoriteState {
+    readonly favorite: boolean;
+  }
+  export interface FavoriteContext {
+    readonly track: QueueTrack;
+    readonly request: EchoPluginSourceRequest;
+  }
+  export interface FavoriteProviderDefinition {
+    /** Full namespaced prefix, restricted to this plugin's own source IDs. */
+    sourcePrefix: string;
+    getState(context: FavoriteContext): FavoriteState | Promise<FavoriteState>;
+    setState(
+      context: FavoriteContext & { readonly favorite: boolean },
+    ): FavoriteState | Promise<FavoriteState>;
+  }
+  export interface EchoPluginFavoriteProvider {
+    readonly key: string;
+    readonly revision: string;
+    readonly active: boolean;
+    readonly activeChanged: QtSignal;
+    /** Refresh a source, or all cached sources owned by this provider if omitted. */
+    invalidate(sourceId?: string): boolean;
+    dispose(): void;
+  }
+  export interface EchoPluginFavorites {
+    registerProvider(
+      id: string,
+      definition: FavoriteProviderDefinition,
+    ): EchoPluginFavoriteProvider | null;
+  }
   export interface EchoPluginAudioSource {
     registerResolver(id: string, definition: AudioSourceDefinition): EchoPluginRegistration | null;
   }
@@ -1190,6 +1227,7 @@ declare module 'echo:plugin-sdk' {
     /** Projects the shared anchor with a monotonic clock, clamped at 1s without telemetry. */
     samplePosition(): number;
     readonly audioSource: EchoPluginAudioSource;
+    readonly favorites: EchoPluginFavorites;
     readonly snapshot: PlaybackSnapshot;
     readonly lyricsInfo: LyricsInfo;
     readonly revision: string;

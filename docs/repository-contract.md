@@ -21,6 +21,6 @@
 
 ## 发布边界
 
-SDK/tools已有workspace及本地打包/安装能力，未发布npm。构建不发布GitHub Release/插件市场。schema2 索引支持作者 repo/ref、根或子目录、正式 .echomod 路径或 HTTPS 下载地址及 SHA-256。echo-plugin.build.json 只列本地构建源码，prepare:source 仅更新这些本地插件并保留跨仓库条目；check:published 联网检查实际远端清单/包/哈希，可通过 scope 分为官方、第三方或全部。官方构建与第三方发布校验是独立的手动 Actions，第三方失败不阻塞官方打包。源码entry必须与发布entry不同，工具拒绝覆盖作者入口。宿主已接通正式.echomod/开发目录与完整安装提交、激活失败回滚及卸载，其他扩展按宿主完整迁移表实施。宿主GPL许可与本仓库MIT许可分别保留。
+SDK/tools已有workspace及本地打包/安装能力，未发布npm。本地构建不上传；官方手动 CI 将包上传到 GitHub Releases，核验附件和公开下载后只提交匹配的清单。schema2 索引支持作者 repo/ref、根或子目录、正式 .echomod 路径或 HTTPS 下载地址及 SHA-256。echo-plugin.build.json 只列本地构建源码，prepare:source 在 dist 生成本地候选并更新索引定位，不提前修改源码发布清单，保留跨仓库条目；check:published 联网检查实际远端清单/包/哈希，可通过 scope 分为官方、第三方或全部。官方构建与第三方发布校验是独立的手动 Actions，第三方失败不阻塞官方打包。源码entry必须与发布entry不同，工具拒绝覆盖作者入口。宿主已接通正式.echomod/开发目录与完整安装提交、激活失败回滚及卸载，其他扩展按宿主完整迁移表实施。宿主GPL许可与本仓库MIT许可分别保留。
 
-2026-10-18：正式插件包与依赖协议见[plugin-packages.md](plugin-packages.md)。prepare:source还生成并核对artifacts/*.echomod；官方源安装不再下载整个仓库ZIP。
+正式插件包、Release 发布与旧 Git 包迁移见[plugin-packages.md](plugin-packages.md)。包仅留在本地输出与 Release 附件；迁移成功后以普通提交移除当前分支成品，不重写 Git 历史。官方源安装直接下载清单指定的 .echomod。

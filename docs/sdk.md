@@ -42,7 +42,7 @@ Context 只读属性：`id`、`installationId`、`activationGeneration`、`conte
 Qt公开信号还提供`context.callbackFailed(message)`、`context.resourcesDrained`及`io.drained`诊断；生命周期和排空由宿主负责，作者不手动关闭worker。类型绑定与实际Qt元对象一起检查。
 
 - `lifecycle`、`operations`、`commands`、`events`、`timers`。
-- `playback.controls`、`playback.queue`、`playback.queues`、`playback.audioSource`、`playback.lyrics`、`lyrics.resolvers`、`lyrics.write`、`appearance.read`。
+- `playback.controls`、`playback.queue`、`playback.queues`、`playback.audioSource`、`playback.favorites`、`playback.lyrics`、`lyrics.resolvers`、`lyrics.write`、`appearance.read`。
 - `audio.spectrum`、`ui.state`、`ui.surfaces`、`ui.pages`、`ui.settings`、`ui.titlebar`、`ui.playerbar`、`tasks`、`storage`、`net.request`。
 
 结构化数据另提供 `storage.sqlite`，要求 capability `sqlite`；使用命名库、迁移与事务见 [SQLite](sqlite.md)。

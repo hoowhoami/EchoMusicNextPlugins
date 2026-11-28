@@ -27,7 +27,7 @@ npm run prepare:source
 npm run check:published
 ```
 
-prepare:source 只构建/发布本地清单并保留第三方条目；check:published 检查远端作者资源，不重建第三方源码。生成入口只需进入正式包。命令不自动推送或发布，提交作者仓库的产物与 manifest 后远端才会更新；官方索引只在首次收录或定位变化时调整。
+prepare:source 将本地包和候选发布清单写入 dist/，只更新索引定位并保留第三方条目，不提前修改源码 manifest 的发布信息。check:published 检查远端作者资源，不重建第三方源码。正式 .echomod 作为 GitHub Release 附件分发，源码仓库仅提交源码、索引与 manifest；本地命令不上传或推送。官方手动 Actions 在三平台检查通过后先上传并校验包，再提交匹配的作者 manifest；详见[发布指南](docs/plugin-packages.md)。
 
 ## 文档和插件
 

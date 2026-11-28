@@ -68,3 +68,45 @@ awaitOperation(
 音源解析器可直接返回 HTTP(S) HLS 清单 URL。宿主负责清单刷新、相对分片、解码、音量和系统媒体控制；插件无需维持另一套播放状态。
 
 `ctx.player.snapshot` 与 `ctx.player.clock` 的 `timelineKind` 为 `finite`、`live` 或 `unknown`，`live` 标记直播，`seekable` 表示当前输入能否跳转。皮肤按这些事实呈现，不用 `durationMs === 0` 判断直播。直播暂停后停止接收，恢复接入当前直播位置；首期不提供 DVR 回看。加密/DRM 与低延迟 HLS 不在本轮兼容范围内。
+
+## 自定义曲目收藏
+
+声明 feature `playback.favorites` 与 capability `audioSource` 后，在主激活上下文使用 `ctx.player.favorites.registerProvider(id, definition)`。收藏数据和持久化仍由插件拥有；宿主管理底栏、播放页、Mini、歌词窗口和皮肤共享的状态及操作。无需登录酷狗，自定义曲目收藏不会写入酷狗“我喜欢的音乐”。带曲库 hash 的歌曲始终沿宿主原有收藏流程，包括仅由插件替换音频地址的歌曲。
+
+```ts
+const favorites = ctx.player.favorites.registerProvider('stations', {
+  sourcePrefix: `${ctx.id}/station/`,
+  async getState({ track, request }) {
+    return { favorite: await radioFavorites.read(track.sourceId, request) };
+  },
+  async setState({ track, favorite, request }) {
+    const saved = await radioFavorites.save(track.sourceId, favorite, request);
+    return { favorite: saved };
+  },
+});
+
+ctx.player.on('station-heart', 'favoritechange', (snapshot) => {
+  // 更新页内当前曲目的只读呈现，不在这个回调里再次执行收藏写入。
+  showCurrentFavorite(snapshot.track.sourceId, {
+    favorite: snapshot.favorite,
+    known: snapshot.favoriteKnown,
+    busy: snapshot.favoriteBusy,
+  });
+});
+
+// 插件页内独立编辑收藏，保存成功后再让宿主重读。
+await radioFavorites.save(sourceId, desiredFavorite, pageRequest);
+favorites?.invalidate(sourceId);
+```
+
+`radioFavorites`、`showCurrentFavorite` 和 `pageRequest` 是插件自己的存储、呈现及页面操作作用域。回调中的 `request` 则由宿主提供；用 `request.track(operation)` 关联实际 SDK 网络/存储操作，以便取消时真正终止它们。注册属于主激活，不应绑定到可销毁的页面实例；页内需要编辑同一份插件收藏数据，不能另存一份红心状态。
+
+`sourcePrefix` 必须是本插件完整命名空间内的非空字符串，例如 `tingfm-radio/station/`。前缀按字面匹配，不是正则表达式；不允许接管其它插件或曲库收藏，重叠前缀不能同时生效。定义只接受 `sourcePrefix/getState/setState`，两个方法必需，均支持同步结果或 Promise，结果必须包含布尔值 `favorite`。返回实际已保存状态，不以发起写入当作成功。
+
+返回 `EchoPluginFavoriteProvider` 的 `active/key/revision` 标识本次注册，`dispose()` 撤销；同 ID 注册替换旧租约。参数无效返回 `null`，激活后发布冲突返回失效句柄；激活事务内发布失败会回滚激活。`invalidate(sourceId?)` 只对本租约负责的来源有效，省略参数刷新已缓存的全部来源，返回是否接受。它不直接注入收藏值；写入期间到达的通知在本次写入结束后重读，避免旧读结果覆盖新写。状态缓存最多 128 项、8 MiB，按需读取且不轮询。
+
+快照新增 `favoriteAvailable/favoriteKnown/favoriteLoading/favoriteError`，原 `favorite` 为收藏值，`favoriteBusy` 覆盖显式读写。`favoriteKnown=false` 表示未知，不应显示为已确认未收藏；没有提供方时 `favoriteAvailable=false`。`favoritechange` 事件在收藏值或可用、已知、加载、忙碌、错误状态变化时交付完整播放器快照；通过 `snapshotChanged` 绑定也可得到同一状态。首次读取和写入时宿主红心禁用重复提交；失败保留已有确认值，呈现实际原因，显式操作可重试，不自动重放写入。
+
+每次回调最长 5 秒；完成、超时、当前曲目切换、账号变化、注册替换或停用会取消对应请求并阻断旧交付。宿主取消不能撤回已经提交到插件存储或远端的写入，重新进入曲目时会重读。非当前曲目列表中的显式收藏按所选曲目处理，不被其它曲目的播放切换改投目标。
+
+本机定向宿主验证可执行 `echo-plugin test-host <package.echomod> --host <executable> --runtime-test <runtime-test> --suite favorites`：先检查真实宿主契约与包启动，再运行收藏同步、错误、取消和隔离测试；这不是完整 SDK 或其它平台验收。

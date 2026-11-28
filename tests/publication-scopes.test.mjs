@@ -47,7 +47,10 @@ async function publications(t, thirdPartyCode = 'export function activate() {}')
     const published = {
       ...manifest,
       distribution: {
-        artifact: 'artifacts/' + entry.id + '.echomod',
+        artifact:
+          entry.id === 'external-plugin'
+            ? 'artifacts/' + entry.id + '.echomod'
+            : `https://github.com/test/official/releases/download/${entry.id}-v1.0.0/${entry.id}-1.0.0.echomod`,
         sha256: createHash('sha256').update(bytes).digest('hex'),
       },
     };
@@ -126,4 +129,25 @@ test('scoped publication checks require an unambiguous source repository and rej
   await assert.rejects(checkPublished(root, { fetcher, scope: 'official' }), /require --repo/);
   assert.equal(requests.length, 0);
   assert.equal((await checkPublished(root, { fetcher, scope: 'official', sourceRepo })).length, 2);
+});
+
+test('Release redirects validate downloaded bytes and reject HTTPS downgrade', async (t) => {
+  const { root, entries, sourceRepo, responses, fetcher } = await publications(t);
+  const entry = parseEntry(entries[1], sourceRepo);
+  const published = JSON.parse(responses.get(entry.manifestUrl));
+  const artifact = parsePublication(published, entry).artifactUrl;
+  const bytes = responses.get(artifact);
+  let target = 'https://release-assets.githubusercontent.com/release/fixture?token=example';
+  const redirected = async (url, options) => {
+    assert.equal(options.headers?.Authorization, undefined);
+    if (url === artifact) return new Response(null, { status: 302, headers: { location: target } });
+    if (url === target) return new Response(bytes);
+    return fetcher(url, options);
+  };
+  assert.equal((await checkPublished(root, { scope: 'official', fetcher: redirected })).length, 2);
+  target = 'http://example.org/plugin.echomod';
+  await assert.rejects(
+    checkPublished(root, { scope: 'official', fetcher: redirected }),
+    /Unsafe publication URL/,
+  );
 });

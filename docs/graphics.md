@@ -82,7 +82,7 @@ Qt 官方说明普通场景不是逐资产色彩管理管线，并建议用专�
 
 ## 编译与发布
 
-开发机器安装匹配 SDK 的 Qt 6.12.0 Shader Tools，将 qsb 加入 PATH 或设置 ECHO_QSB。`plugin.config.json`：
+开发机器安装匹配 SDK 的 Qt 6.12.1 Shader Tools，将 qsb 加入 PATH 或设置 ECHO_QSB。`plugin.config.json`：
 
 ```json
 {
@@ -151,12 +151,12 @@ Resource count (256), surfaces (16), texture axis (4096), readback (32 MiB) and 
 
 ## 原生着色器预编译
 
-插件打包可通过 `ECHO_NATIVE_SHADER_PACKS` 导入同一插件的完整预编译缓存。Windows 阶段编译 DXBC，macOS 阶段编译 Metal 库（最低 macOS 14.4），Linux 阶段验证 SPIR-V；三端产物用 Qt6.12.0 的 QShader 合并，保留原有入口、资源绑定及 GLSL/HLSL/MSL 源变体。缓存必须覆盖包内全部 `.qsb`，源码/反射指纹、文件哈希或任一后端不一致都会停止打包。驱动最终管线创建仍由运行设备负责；OpenGL 继续使用 GLSL。
+插件打包可通过 `ECHO_NATIVE_SHADER_PACKS` 导入同一插件的完整预编译缓存。Windows 阶段编译 DXBC，macOS 阶段编译 Metal 库（最低 macOS 14.4），Linux 阶段验证 SPIR-V；三端产物用 Qt6.12.1 的 QShader 合并，保留原有入口、资源绑定及 GLSL/HLSL/MSL 源变体。缓存必须覆盖包内全部 `.qsb`，源码/反射指纹、文件哈希或任一后端不一致都会停止打包。驱动最终管线创建仍由运行设备负责；OpenGL 继续使用 GLSL。
 
 `packages/tools/native/shader-pack` 是独立构建工具，需要相同版本 Qt 的 GuiPrivate 开发包，不进入插件或宿主运行时。配置其路径后可执行三端阶段及合并：
 
 ```sh
-cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.0
+cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_PREFIX_PATH=/path/to/Qt/6.12.1
 cmake --build build/shader-tool --config Release
 # 设置 ECHO_SHADER_PACK_TOOL 为生成的 echo-plugin-shader-pack 可执行文件。
 node scripts/precompile-plugin-shaders.mjs stage plugins/folia-lyrics-skin --backend macos --out build/native-macos
@@ -166,4 +166,4 @@ ECHO_NATIVE_SHADER_PACKS=build/portable-packs npm run prepare:source
 
 Windows/macOS 阶段分别在对应系统运行，并要求 FXC/Metal 编译器实际可执行；`--backend linux` 使用离线 SPIR-V。在 GitHub Actions 中手动运行 `Plugin SDK and packages`，即可依次生成三端缓存、合并并在各平台重建检查插件；推送及 PR 不自动触发。`echo-plugin.build.json` 的 `nativeShaderPlugins` 列表要求发布准备必须提供完整缓存；普通 `build` 不导入缓存时仅供本地开发。预编译不调整插件版本，也不自动提交或发布。
 
-CI 的 Qt 安装统一使用 `.github/actions/setup-qt`。Windows 固定 Python 3.12、aqtinstall 3.3.0 和 MSVC2022 x64 SDK，通过 `scripts/qt_download.py` 解析 Qt 6.12.0 的独立 MSVC 元数据目录，下载、校验及解压仍由 aqt 执行。
+CI 的 Qt 安装统一使用 `.github/actions/setup-qt`，版本从 `packages/sdk/host-contract.json` 的 `qtVersion` 读取，原生合并工具与缓存校验共用该版本。Windows 固定 Python 3.12、aqtinstall 3.3.0 和 MSVC2022 x64 SDK，通过 `scripts/qt_download.py` 解析 Qt 6.12.1 的独立 MSVC 元数据目录，下载、校验及解压仍由 aqt 执行。
