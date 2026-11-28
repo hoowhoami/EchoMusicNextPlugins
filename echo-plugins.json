@@ -46,6 +46,10 @@
     {
       "id": "folia-lyrics-skin",
       "path": "plugins/folia-lyrics-skin"
+    },
+    {
+      "id": "tingfm-radio",
+      "repo": "https://github.com/EchoMusic-org/next-tingfm-radio"
     }
   ]
 }
