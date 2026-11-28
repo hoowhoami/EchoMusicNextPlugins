@@ -9,14 +9,14 @@ import json
 from pathlib import Path
 import sys
 
-VERSION = "6.12.0"
+VERSION = "6.12.1"
 ARCH = "win64_msvc2022_64"
 
 
 def windows_repositories(host, target, qt_version, arch):
     if (host, target, qt_version, arch) != ("windows", "desktop", VERSION, ARCH):
-        raise RuntimeError("Repository adapter only accepts Qt 6.12.0 Windows MSVC2022 x64")
-    return ("online/qtsdkrepository/windows_x86/desktop/qt6_6120/qt6_6120_msvc2022_64",)
+        raise RuntimeError("Repository adapter only accepts Qt 6.12.1 Windows MSVC2022 x64")
+    return ("online/qtsdkrepository/windows_x86/desktop/qt6_6121/qt6_6121_msvc2022_64",)
 
 
 def main():
