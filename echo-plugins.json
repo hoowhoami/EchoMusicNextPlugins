@@ -50,6 +50,11 @@
     {
       "id": "tingfm-radio",
       "repo": "https://github.com/EchoMusic-org/next-tingfm-radio"
+    },
+    {
+      "id": "miaomiao-tools",
+      "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
+      "path": "plugins/miaomiao-tools"
     }
   ]
 }
