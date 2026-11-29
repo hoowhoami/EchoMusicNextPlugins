@@ -3253,7 +3253,9 @@ declare module 'echo:plugin-sdk' {
     path?: string;
     allowCrossOrigin?: boolean;
     maxConnections?: number;
+    /** Positive safe integer; defaults to 1 MiB. Text is measured as UTF-8 bytes. */
     maxMessageBytes?: number;
+    /** Positive safe integer >= maxMessageBytes; defaults to max(4 MiB, maxMessageBytes). */
     maxBufferedBytes?: number;
   }
   export interface WebServerRequest {
@@ -3349,6 +3351,10 @@ declare module 'echo:plugin-sdk' {
     headers?: Record<string, string>;
     protocols?: string[];
     connectTimeoutMs?: number;
+    /** Positive safe integer; defaults to 1 MiB. Text is measured as UTF-8 bytes. */
+    maxMessageBytes?: number;
+    /** Positive safe integer >= maxMessageBytes; defaults to max(4 MiB, maxMessageBytes). */
+    maxBufferedBytes?: number;
   }
   export interface EchoPluginWebSocketClient {
     readonly drained: QtSignal;

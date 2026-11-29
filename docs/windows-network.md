@@ -109,6 +109,8 @@ WebSocket 升级会检查路径、Host、Origin 和协商协议。升级请求�
 
 连接提供 text/binary message、closed、error、pong 信号和 sendText/sendBytes/ping/close。默认最多 16 条连接、单消息 1 MiB、发送缓冲 4 MiB；上限分别为 64、8 MiB、32 MiB。慢消费者的工作线程到插件消息队列也有上限，超过后关闭连接。ping 内容最多 125 字节。
 
+本地服务的 `listen({ maxMessageBytes, maxBufferedBytes })` 使用同一套字节规则和默认值，应用于这次监听接受的每条WebSocket连接；消息和缓冲大小不设额外业务封顶。每连接接收最多256条待交付消息，服务侧最多64个在途操作。
+
 每种 handler 同时保留一个有效注册，替换或 dispose 会撤销旧注册。`onConnection` 可返回清理函数。`awaitOperation(ctx.webServer.close())` 关闭监听、连接和待处理请求；之后可以重新 listen。取消 listen、账号变化、撤权或停用也会关闭资源。停用后的异步结果不会重新打开端口。
 
 ## 主动连接远端 WebSocket
@@ -121,6 +123,8 @@ const socket = await awaitOperation(
     protocols: ['feed-v1'],
     headers: { Authorization: 'Bearer plugin-owned-token' },
     connectTimeoutMs: 10000,
+    maxMessageBytes: 12 * 1024 * 1024,
+    maxBufferedBytes: 24 * 1024 * 1024,
   }),
 );
 socket.message.connect((data, binary) => {
@@ -141,6 +145,10 @@ socket.close(1000, 'done');
 
 连接成功后 `readyState` 为1，主动关闭进入2，关闭后为3。`sendText/sendBytes/ping` 的操作成功表示数据已交给传输缓冲，结果为载荷字节数，不表示远端已收到。连接建立后的网络错误经 `error` 通知，关闭经 `closed(code, reason)` 通知；保留关闭后的只读信息。关闭码可用1000..1014（排除1004/1005/1006）或3000..4999，原因最多123个UTF-8字节；无效参数触发 error 并保留连接。ping最多125字节。
 
-每个scope最多16个连接（含握手）、单条消息1MiB、每连接写缓冲4MiB；scope派发最多64个在途操作/8MiB载荷，接收交付最多128事件/8MiB。发送超限返回 `InvalidArgument` 或 `Backpressure`；接收超限关闭连接。主动关闭等待最多5秒后中止。
+`maxMessageBytes` 限制该连接单条完整文本或二进制消息的发送和接收，默认1MiB；文本按UTF-8编码后的字节数判断。`maxBufferedBytes` 限制每连接发送派发、传输写缓冲和接收交付各阶段的累计载荷字节，默认 `max(4MiB, maxMessageBytes)`，必须至少容纳一条允许的最大消息。两者均为正安全整数，不设8MiB/16MiB等业务封顶，也不会按声明值预分配内存；Qt/平台本身可表示的消息范围仍须满足，超出时connect返回 `InvalidArgument`。
+
+每个scope最多16个连接（含握手）、64个在途操作和128个待交付事件；不同连接的字节预算独立，关闭连接后其待交付载荷仍在回收前占用事件额度。缓冲按载荷字节计费，文本的Qt UTF-16存储与JS转换还会消耗内存；声明值不是整个插件的RSS上限。发送单条超限返回 `InvalidArgument`，累计缓冲已满返回 `Backpressure`，接收超限关闭连接。主动关闭等待最多5秒后中止。
 
 取消connect或发送操作会中止该连接。换账号、撤权、scope退休、重载及停用会取消握手和在途操作，立即撤销句柄并在后台关闭连接；已排队消息不再投递，也不向退休资源发出关闭/变更回调。插件应通过自身停用清理解除引用，不等待资源退休后的回调。
+
+作者可通过 `echo-plugin test-host --host <executable> --runtime-test <runtime-test> --suite websocket` 验证真实宿主契约、实际插件包加载，以及WebSocket双向大消息、配置校验、背压、TLS、代理、授权和回收。离屏本机通过不表示三端实机验收。
