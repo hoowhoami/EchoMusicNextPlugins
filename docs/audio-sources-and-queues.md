@@ -69,6 +69,12 @@ awaitOperation(
 
 `ctx.player.snapshot` 与 `ctx.player.clock` 的 `timelineKind` 为 `finite`、`live` 或 `unknown`，`live` 标记直播，`seekable` 表示当前输入能否跳转。皮肤按这些事实呈现，不用 `durationMs === 0` 判断直播。直播暂停后停止接收，恢复接入当前直播位置；首期不提供 DVR 回看。加密/DRM 与低延迟 HLS 不在本轮兼容范围内。
 
+## Icecast / ICY 广播
+
+HTTP(S) MP3/AAC 电台直链同样通过原音源解析器返回。宿主从实际响应的明确 `icy-*` 广播声明判定 `timelineKind=live`、`seekable=false`，沿用已有直播暂停/恢复、进度呈现和系统媒体控制；不能根据 `.mp3`、零时长、chunked 或缺少长度自行判定。没有广播声明的普通 HTTP 文件保持原行为，HLS 继续按清单判定。
+
+响应声明 `icy-metaint` 时，宿主消费交错的元数据长度及内容，只把音频交给解码器；没有该字段时按纯音频读取，`icy-metadata: 1` 本身不是字节间隔。默认不主动请求交错元数据，每次重连重新读取间隔，取消会中止等待中的读取。元数据文本不会覆盖插件提供的曲目名称或队列身份。本能力无需新增 feature、接口或版本字段，播放状态仍观察已有 snapshot/clock。
+
 ## 自定义曲目收藏
 
 声明 feature `playback.favorites` 与 capability `audioSource` 后，在主激活上下文使用 `ctx.player.favorites.registerProvider(id, definition)`。收藏数据和持久化仍由插件拥有；宿主管理底栏、播放页、Mini、歌词窗口和皮肤共享的状态及操作。无需登录酷狗，自定义曲目收藏不会写入酷狗“我喜欢的音乐”。带曲库 hash 的歌曲始终沿宿主原有收藏流程，包括仅由插件替换音频地址的歌曲。
