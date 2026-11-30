@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "spectrum-visualizer",
   "name": "频谱可视化",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "在播放栏、Mini播放器和歌词页显示柱状、波形、混合、雾状与中心频谱。",
   "author": "hoowhoami",
   "license": "MIT",
@@ -33,7 +33,7 @@
   "contexts": ["main"],
   "tags": ["频谱", "可视化"],
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/spectrum-visualizer-v1.0.3/spectrum-visualizer-1.0.3.echomod",
-    "sha256": "caa9a8c618d7dc53ed5d179a341bf1fb227ae920e9d5ccaedb48221f57db654d"
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/spectrum-visualizer-v1.0.4/spectrum-visualizer-1.0.4.echomod",
+    "sha256": "a590deec37fbb75e1364e3f5345c132860bed089a9292af768d9fd4b634e9da7"
   }
 }
