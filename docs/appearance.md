@@ -59,6 +59,88 @@ Item {
 
 `EchoPluginPlaybackControls`、`EchoPluginProgress`和`EchoPluginLyricsView`直接接受typed page，复用共享控件、原生歌词绘制及宿主时间源。封面可直接用`EchoCover`绑定`page.player.coverUrl`。不把PlaybackService、可写模型或裸Window交给作者。
 
+## 页面与弹出层配色
+
+插件正文需要按实际承载区域选择配色。自定义壁纸的页面文字可能为白色，而弹出层仍为浅色；`Theme.dark` 不能用于判断每个区域应使用黑字还是白字。不要将页面文字色与浮层卡片底色混用，也不要固定正文为黑色或白色。
+
+| 区域                                           | 配色对象         | 文字与背景示例                              |
+| ---------------------------------------------- | ---------------- | ------------------------------------------- |
+| 普通页面                                       | `Theme.colors`   | `text`、`secondaryText`、`card`、`elevated` |
+| 插件设置弹窗、`ui.showDialog` 正文、菜单等浮层 | `Theme.floating` | `text`、`secondaryText`、`card`、`elevated` |
+
+弹窗的标题、关闭按钮和外框由宿主负责；正文不会因为装入弹窗而自动切换配色。`Theme.floatingText`、`Theme.floatingSecondaryText`、`Theme.floatingCard` 等是对应浮层颜色的快捷属性。`EchoButton`、`EchoSoftButton`、`EchoIconButton`、`EchoSwitch`、`EchoSlider`、`EchoSelect`、`EchoTextField` 和 `EchoTag` 等共享控件默认使用页面配色，放入弹窗时需要逐个绑定 `colors: Theme.floating`；只改外层 Rectangle 或 Label 的颜色不够。
+
+页面与弹窗共用正文时，让正文显式接受 `ThemeColors`，并将同一配色对象传给内部控件。例如 `PanelBody.qml`：
+
+```qml
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import EchoMusic.Theme
+import EchoMusic.Controls
+
+ColumnLayout {
+    id: body
+    required property ThemeColors colors
+    spacing: 12
+
+    Text {
+        Layout.fillWidth: true
+        text: "领取进度"
+        color: body.colors.text
+        font: Theme.font(14, Theme.semiboldWeight)
+    }
+    Text {
+        Layout.fillWidth: true
+        text: "等待任务运行"
+        color: body.colors.secondaryText
+        font: Theme.font(12, Theme.regularWeight)
+    }
+    EchoSwitch {
+        text: "自动运行"
+        colors: body.colors
+    }
+    EchoSlider {
+        Layout.fillWidth: true
+        colors: body.colors
+        from: 0
+        to: 100
+        value: 50
+    }
+}
+```
+
+普通页面使用 `PanelBody { colors: Theme.colors }`；`ui.showDialog` 加载的 `Panel.qml` 则显式传入浮层配色：
+
+```qml
+pragma ComponentBehavior: Bound
+import QtQuick
+import EchoMusic.Theme
+import EchoMusic.PluginSdk
+
+Item {
+    required property EchoPluginContext plugin
+    required property EchoPluginDialog dialog
+    implicitHeight: body.implicitHeight
+
+    PanelBody {
+        id: body
+        width: parent.width
+        colors: Theme.floating
+    }
+}
+```
+
+自绘卡片也使用同一个 `colors.card`、`colors.border` 与 `colors.text`。这些属性保持 QML 绑定，主题、壁纸和外观预览变化后即可同步更新，不要只在 `Component.onCompleted` 时复制一次颜色。JS 读取 `ctx.appearance.snapshot` 时，根级颜色属于页面，`snapshot.floating` 属于浮层；快照中的浮层背景名为 `background`，QML `Theme.floating` 中对应 `elevated`。根级 `dark` 仍表示全局模式，不代表浮层背景明暗。
+
+### 弹出层毛玻璃
+
+宿主负责插件设置弹窗与 `ui.showDialog` 的外框材质，正文不需要再铺一层完整背景或增加模糊效果。插件自行创建浮层背景时，复用 `EchoPopupSurface`；其 `frostedEnabled` 默认绑定 `Theme.store.floatingFrosted`，不要写死为 `true`。关闭“弹出层毛玻璃”后应回到主题实色；软件渲染后端会自动使用实色回退。需要观察该偏好的 JS 组件可读取 `ctx.appearance.snapshot.floatingFrosted` 并订阅快照变化。
+
+弹出层毛玻璃只控制浮层材质；频谱雾状模式、光晕等内容效果按各自设置运行。自定义背景若覆盖整个宿主弹窗，会遮住底下的毛玻璃；分区卡片与控件只绘制自身区域。
+
+发布前至少检查浅色、深色、自定义壁纸白字、与页面明暗不同的浮层配色，以及毛玻璃开/关。覆盖文字、卡片、标签、按钮、开关、滑杆和下拉框的正常/禁用/悬停/焦点状态，并在弹窗已打开时切换外观设置，检查实时更新。
+
 ## 配置与生命周期
 
 主题设置弹窗和外观调整区域由宿主提供统一的正文边距、配置错误提示和恢复默认入口。主题的 `settingsComponent` 只需提供设置项并按宿主宽度计算 `implicitHeight`，无需重复提供同一配置的重置按钮或错误提示。

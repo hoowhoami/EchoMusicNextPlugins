@@ -210,7 +210,9 @@ try {
               'pluginCardStateChangesPreserveDelegateAndScroll',
               'pluginCardPresentationStates',
               ...compositionTests,
-              ...(spectrum ? ['builtAuthorPackageCommands'] : []),
+              ...(spectrum
+                ? ['builtAuthorPackageCommands', 'builtAuthorPackageSettingsPaletteAndMaterial']
+                : []),
               ...(values.suite === 'ui'
                 ? []
                 : [

@@ -88,6 +88,7 @@ ColumnLayout {
                 }
             }
             EchoTag {
+                colors: Theme.floating
                 text: settingsRoot.status.running ? "捕获中" : settingsRoot.status.available ? "未运行" : "不可用"
                 tone: settingsRoot.status.running ? EchoTag.Accent : EchoTag.Neutral
             }
@@ -108,6 +109,7 @@ ColumnLayout {
                     switchRow: true
                     editor: Component {
                         EchoSwitch {
+                            colors: Theme.floating
                             checked: !!settingsRoot.s.enabled
                             enabled: true
                             objectName: "spectrumEnabledSwitch"
@@ -124,6 +126,7 @@ ColumnLayout {
                     switchRow: true
                     editor: Component {
                         EchoSwitch {
+                            colors: Theme.floating
                             checked: !!settingsRoot.s.showPlayerBar
                             enabled: true
                             Accessible.name: "播放栏背景"
@@ -139,6 +142,7 @@ ColumnLayout {
                     switchRow: true
                     editor: Component {
                         EchoSwitch {
+                            colors: Theme.floating
                             checked: !!settingsRoot.s.showMiniPlayer
                             enabled: true
                             Accessible.name: "Mini 播放器背景"
@@ -154,6 +158,7 @@ ColumnLayout {
                     switchRow: true
                     editor: Component {
                         EchoSwitch {
+                            colors: Theme.floating
                             checked: !!settingsRoot.s.showLyricControls
                             enabled: true
                             Accessible.name: "歌词页控制栏上方"
@@ -169,6 +174,7 @@ ColumnLayout {
                     switchRow: true
                     editor: Component {
                         EchoSwitch {
+                            colors: Theme.floating
                             checked: !!settingsRoot.s.showBackdrop
                             enabled: true
                             Accessible.name: "背景光晕"
@@ -391,6 +397,7 @@ ColumnLayout {
                     editor: Component {
                         EchoSwitch {
                             objectName: "spectrumHdrSwitch"
+                            colors: Theme.floating
                             checked: !!settingsRoot.s.hdrHighlights && settingsRoot.plugin.graphics.capabilities.localHdrSupported === true
                             enabled: settingsRoot.plugin.graphics.capabilities.localHdrSupported === true
                             Accessible.name: "HDR 峰值高光"
@@ -590,7 +597,7 @@ ColumnLayout {
         visible: settingsRoot.errorMessage.length > 0
         text: settingsRoot.errorMessage
         wrapMode: Text.Wrap
-        color: Theme.colors.danger
+        color: Theme.floating.danger
         font: Theme.font(12, Theme.regularWeight)
     }
 }

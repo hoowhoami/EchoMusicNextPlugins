@@ -16,6 +16,7 @@ RowLayout {
     spacing: 10
     EchoSlider {
         id: slider
+        colors: Theme.floating
         Layout.fillWidth: true
         from: row.from
         to: row.to
