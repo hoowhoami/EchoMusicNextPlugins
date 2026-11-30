@@ -18,6 +18,19 @@ function checkReadonlyContract(ctx: EchoPluginContext): void {
   ctx.account;
 }
 void checkReadonlyContract;
+
+async function currentMediaAndRomanization(ctx: EchoPluginContext): Promise<void> {
+  const media = await awaitOperation(ctx.player.readMedia({ revision: ctx.player.revision }));
+  const bytes = new Uint8Array(media.data);
+  const id: string = media.track.id;
+  const revision: string = media.revision;
+  const word = ctx.lyrics.snapshot.lines[0]?.romanizationWords[0];
+  const start: number | undefined = word?.start_ms;
+  void [bytes, id, revision, start];
+  // @ts-expect-error A path or URL does not authorize reading another file.
+  ctx.player.readMedia({ url: '/tmp/other.wav' });
+}
+void currentMediaAndRomanization;
 function artistImageTypes(ctx: EchoPluginContext): void {
   const images = ctx.kugou.request('audioImages', {
     resources: [{ hash: '105A2705BEEE36A8BED029A8E1A6311D', albumAudioId: '32042818' }],

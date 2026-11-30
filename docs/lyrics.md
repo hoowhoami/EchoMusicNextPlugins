@@ -60,6 +60,8 @@ write 返回真实解析及应用结果，不是文件写入。每个激活/呈�
 
 `ctx.lyrics.snapshot`包含歌词行、revision、来源、manual/loading/errorMessage及原有偏移、转换状态。`model`是宿主同一只读模型。`onSnapshot(id, callback, immediate=true)`返回 scope 注册句柄，合并同一事件循环内的重复状态，dispose 或停用停止回调。避免在观察自己的写入结果时无条件再次写入。
 
+行快照的`romanizationWords: LyricWord[]`复用宿主Ruby呈现分组，继承原文真实字时间，不是独立测量的音译音节时间，也不保证按词数分组的语义精确性；缺少字时间或可分组音译时为空。翻译继续提供`translation`整行字符串，不根据字符数伪造翻译时间。行`startMs`已包含快照`offsetMs`，而`words`及`romanizationWords`中的`start_ms`均为偏移前的绝对毫秒。对外发送时给字时间加一次`offsetMs`，不要再给行`startMs`加偏移。
+
 `ctx.lyrics.snapshot`和`player.lyricSnapshot()`在同一scope及歌词文档内共享只读的`lines`与嵌套对象；重复读取仅更新当前行等轻量信息。内容、过滤或偏移变化后返回新的行数组，已持有的旧快照保持原值。需要编辑时先复制。缓存按scope惰性创建，停用时释放；订阅仍各自拥有行数组，dispose释放对应缓存。
 
 `command`接受 `translation`、`romanization`、`conversion`、`offset`、`resetOffset`、`globalOffset`、`offsetStep`、`copyLyrics`、`seek`，参数与 `player.control` 相同，返回可取消操作。

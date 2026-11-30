@@ -1,5 +1,11 @@
 # 文件、媒体与网络
 
+## 当前播放媒体
+
+声明`mediaRead` capability与`playback.media.read` feature后，可用`awaitOperation(ctx.player.readMedia({revision: ctx.player.revision, maxBytes: 100 * 1024 * 1024, timeoutMs: 30000}))`读取当前选中的音源。首次使用需要用户授权，可在插件管理中撤销。结果`data`是`ArrayBuffer`，另含`byteLength/mimeType/revision/track`；元数据在开始读取前捕获，后续上传应使用这份`track`，并给`ctx.net.request`传同一`revision`，避免音频和切歌后的标题错配。上传另需`unrestrictedNetwork`，不会自动上传或保存文件。
+
+支持已解析的本地文件与HTTP(S)有限音频文件，不提供任意路径读取、原始URL或宿主账号凭证；网络源会重新请求，不是复用播放缓存。默认32MiB实际字节上限，可显式传正安全整数；`timeoutMs`为覆盖完整正文的总超时，默认30000、范围1–86400000。切歌、音源替换、账号切换、撤权、cancel与停用取消任务，停止或尚未解析返回`Unavailable`，直播、HLS/DASH清单返回`UnsupportedMedia`。整文件结果仍占用相应内存，不是流式上传、PCM或音效处理后的数据，不承诺DRM解密或其它专用播放协议。
+
 文件能力声明 `localFiles`，按需要求 `files.dialogs`、`files.references`、`files.io`、`files.media`。下载声明 `downloads` capability 和 `net.downloads`；普通 HTTP 声明 `unrestrictedNetwork` 和 `net.request`。
 
 ## 文件与授权
