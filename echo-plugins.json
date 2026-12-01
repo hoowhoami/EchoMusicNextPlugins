@@ -59,6 +59,10 @@
     {
       "id": "lyrics-bridge",
       "repo": "https://github.com/EchoMusic-org/next-Lyrics-bridge"
+    },
+    {
+      "id": "ximalaya-fm",
+      "repo": "https://github.com/EchoMusic-org/next-ximalaya-fm"
     }
   ]
 }
