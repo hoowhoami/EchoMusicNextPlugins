@@ -63,6 +63,11 @@
     {
       "id": "ximalaya-fm",
       "repo": "https://github.com/EchoMusic-org/next-ximalaya-fm"
+    },
+    {
+      "id": "music-share-plus",
+      "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
+      "path": "plugins/music-share-plus"
     }
   ]
 }
