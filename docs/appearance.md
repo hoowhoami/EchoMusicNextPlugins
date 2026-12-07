@@ -141,6 +141,48 @@ Item {
 
 发布前至少检查浅色、深色、自定义壁纸白字、与页面明暗不同的浮层配色，以及毛玻璃开/关。覆盖文字、卡片、标签、按钮、开关、滑杆和下拉框的正常/禁用/悬停/焦点状态，并在弹窗已打开时切换外观设置，检查实时更新。
 
+## 共享弹窗触发
+
+插件自定义浮层直接复用宿主 `EchoMusic.Controls`，无需再实现“按下先关闭、点击又打开”的防重入逻辑。下面是可嵌入页面或弹窗正文的子组件；`ui.showDialog` 的根组件仍需按前文声明 `plugin` 和 `dialog` 属性：
+
+```qml
+pragma ComponentBehavior: Bound
+import QtQuick
+import EchoMusic.Controls
+import EchoMusic.Theme
+
+Item {
+    id: panel
+    property ThemeColors colors: Theme.colors
+    implicitHeight: trigger.implicitHeight
+    EchoButton {
+        id: trigger
+        colors: panel.colors
+        text: "更多"
+        onClicked: owner.toggle()
+    }
+    EchoPopupLoader {
+        id: owner
+        hostItem: panel
+        sourceComponent: EchoAnchoredPopup {
+            anchorItem: trigger
+            preferredWidth: 240
+            implicitHeight: 100
+            contentItem: EchoTextLine {
+                text: "插件操作"
+                color: Theme.floating.text
+            }
+        }
+    }
+}
+```
+
+页面沿用 `Theme.colors`；嵌入弹窗正文时传入 `colors: Theme.floating`。`anchorItem` 决定定位，`triggerItem` 默认与它相同；如果定位使用整个字段或标题区，把 `triggerItem` 指向真实按钮。共享组件使用 Qt 的 `CloseOnPressOutsideParent` 排除触发区，按钮点击只切换一次，点击其他控件仍可关闭浮层并执行该控件的原操作。不要覆盖 `parent`、另加全窗点击层或用悬停状态阻止外部关闭。
+
+同一所有者呈现多个目标时，使用 `owner.toggle({kind: "speed", anchorItem: trigger})`：给定属性均相同则关闭，不同则切换呈现。退出动画期间再次触发会重新打开，旧销毁回调不会释放新打开的实例。程序化展示、纯悬停说明和编辑输入继续 `open()`，模态 `EchoDialog` 保留原遮罩；非模态 `EchoDialog` 可指定 `triggerItem` 并由同一个 `toggle()` 驱动；自定位置也须避开其只读 `triggerRect`，并按 `placementItem` 限界。常规按钮浮层优先使用自动定位的 `EchoAnchoredPopup`。
+
+按钮型原生菜单使用 `owner.togglePopup(trigger, 0, trigger.height)`，共享所有者自动应用触发区排除及 Escape 关闭；右键菜单仍用 `popup()`。关闭后 `owner.item` 为空并完整销毁，重开时重新读取实例。持久业务状态放在插件服务或外部所有者；插件停用、宿主隐藏和父组件销毁继续按原作用域退出。`ctx.ui.showDialog()` 的创建及句柄契约保持原样，嵌套浮层同样可使用这些控件。
+
 ## 配置与生命周期
 
 主题设置弹窗和外观调整区域由宿主提供统一的正文边距、配置错误提示和恢复默认入口。主题的 `settingsComponent` 只需提供设置项并按宿主宽度计算 `implicitHeight`，无需重复提供同一配置的重置按钮或错误提示。

@@ -259,7 +259,7 @@
     "clipboard.write",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.12",
+  "hostVersion": "0.1.13",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
