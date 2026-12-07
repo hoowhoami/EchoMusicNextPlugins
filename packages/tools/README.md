@@ -39,4 +39,6 @@ GPU 着色器可在 plugin.config.json 的 shaders 中声明 source/output/targe
 
 打包时可设置 `ECHO_NATIVE_SHADER_PACKS` 导入完整三端着色器缓存，并以 `ECHO_SHADER_PACK_TOOL` 指定 Qt6.12.1 的原生合并/校验工具。声明在本地构建清单 `nativeShaderPlugins` 中的插件，发布准备缺少完整缓存会失败；工具与编译器不进入运行包。见[原生着色器预编译](../../docs/graphics.md#原生着色器预编译)。
 
+`test-host --suite climax` 保留真实宿主契约和实际包启动检查，并定向执行高潮标记共源投影、异步到达、时长变化及会话/停用回归。
+
 `test-host --suite favorites` 保留真实宿主契约/包启动检查，定向执行自定义曲目收藏的生产底栏、页内状态同步与取消回归；完整 SDK 验收仍使用默认 `all`。

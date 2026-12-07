@@ -183,6 +183,7 @@
     "playback.media.read",
     "playback.queue",
     "playback.lyrics",
+    "playback.climax",
     "appearance.read",
     "commands",
     "events",
@@ -258,7 +259,7 @@
     "clipboard.write",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.10",
+  "hostVersion": "0.1.12",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
@@ -3145,6 +3146,12 @@
           "name": "lyrics",
           "type": "EchoMusic::EchoPluginReadModel*",
           "writable": false
+        },
+        {
+          "constant": true,
+          "name": "climax",
+          "type": "EchoMusic::EchoPluginReadModel*",
+          "writable": false
         }
       ]
     },
@@ -3280,13 +3287,26 @@
       "enums": [],
       "methods": [
         {
+          "name": "changed",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
           "name": "row",
           "parameters": ["int"],
           "returnType": "QVariantMap",
           "signal": false
         }
       ],
-      "properties": []
+      "properties": [
+        {
+          "constant": false,
+          "name": "count",
+          "type": "int",
+          "writable": false
+        }
+      ]
     },
     "EchoPluginRegistration": {
       "enums": [],

@@ -149,6 +149,30 @@ Item {
 
 隐藏/最小化、退出或切换贡献时销毁组件树，恢复显示按需创建；仅注册或列出候选不会创建隐藏页面、设置或Mini。主题提供者停用保留选择意图并暂时回退，恢复后重新解析；皮肤失败回封面并重置选择，用户显式重选才重试。失败按注册revision记录，不循环自动加载。
 
+## 当前曲目的高潮标记
+
+在清单的 `requires.features` 中声明 `playback.climax`，即可读取与宿主进度条相同的只读模型；无需 `kugouApi` 或再次调用 `songClimax`。
+
+```ts
+export function activate(ctx) {
+  ctx.player.on(
+    'bridge-climax',
+    'climaxchange',
+    (state) => {
+      const marks = [];
+      for (let i = 0; i < ctx.player.climax.count; ++i) {
+        const row = ctx.player.climax.row(i);
+        marks.push({ start: row.start, end: row.end });
+      }
+      // 将 marks 与 state.durationMs 交给自己的桥接发送逻辑。
+    },
+    true,
+  );
+}
+```
+
+`start/end` 是宿主归一化后的 0–1 比例，不是毫秒；换算时间可乘回调快照的 `durationMs`，二者相等表示单点。无数据时 `count` 为 0，越界 `row(i)` 返回空对象。标记异步到达、时长变化使标记重新归一化，以及切歌、账号会话变化或切到 MV 音源清空数据时，会发出更新；即使数量不变，内容变化也通知，内容未变不重复通知。QML 可将模型直接交给视图，或监听 `climax.changed`。`player.on` 返回的租约支持 `dispose()`，停用或账号作用域退休后不再交付回调；`immediate: true` 在订阅生效后交付当前状态，避免错过插件激活前已就绪的标记。
+
 ## 外观
 
 主题type提供default/solid/dynamic分类；defaultMode在用户选择“跟随主题”时生效，显式系统/浅色/深色偏好优先。主题light/dark和同步resolve可贡献palette、floating、mini、background、surface、accentGradient和pageTransition。颜色为Qt颜色字符串；图片/视频、QML组件、预览均为包内相对资源。background支持color/gradient/image/video，stops最多8个、位置单调；surface按语义区域指定0–1透明度。页面过渡使用原生位移、缩放和透明度，遵循减少动效，不使用CSS。
