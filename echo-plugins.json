@@ -68,6 +68,10 @@
       "id": "music-share-plus",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/music-share-plus"
+    },
+    {
+      "id": "echo-fantasy-theme",
+      "repo": "https://github.com/yda0412/Echo-fantasy"
     }
   ]
 }
