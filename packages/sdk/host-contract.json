@@ -127,7 +127,9 @@
     "hostSettings",
     "cover",
     "appearance",
-    "appIcons"
+    "appIcons",
+    "clipboardRead",
+    "sharing"
   ],
   "contexts": ["main"],
   "features": [
@@ -257,6 +259,11 @@
     "ui.dialogs",
     "ui.dialogs.height",
     "clipboard.write",
+    "clipboard.read",
+    "clipboard.changed",
+    "sharing.resolvers",
+    "sharing.handlers",
+    "sharing.operations",
     "text.segmentation"
   ],
   "hostVersion": "0.1.13",
@@ -1295,6 +1302,24 @@
           "parameters": ["QByteArray"],
           "returnType": "EchoMusic::EchoPluginOperation*",
           "signal": false
+        },
+        {
+          "name": "read",
+          "parameters": [],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "onChanged",
+          "parameters": ["QString", "QJSValue", "bool"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
+        },
+        {
+          "name": "onChanged",
+          "parameters": ["QString", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
         }
       ],
       "properties": []
@@ -1512,6 +1537,12 @@
           "constant": true,
           "name": "clipboard",
           "type": "EchoMusic::EchoPluginClipboard*",
+          "writable": false
+        },
+        {
+          "constant": true,
+          "name": "sharing",
+          "type": "EchoMusic::EchoPluginSharing*",
           "writable": false
         },
         {
@@ -3586,6 +3617,72 @@
         {
           "name": "observe",
           "parameters": ["QString", "QString", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        }
+      ],
+      "properties": []
+    },
+    "EchoPluginShareRequest": {
+      "enums": [],
+      "methods": [],
+      "properties": [
+        {
+          "constant": true,
+          "name": "context",
+          "type": "EchoMusic::EchoPluginContext*",
+          "writable": false
+        }
+      ]
+    },
+    "EchoPluginSharing": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "registerResolver",
+          "parameters": ["QString", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
+        },
+        {
+          "name": "registerHandler",
+          "parameters": ["QString", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
+        },
+        {
+          "name": "resolve",
+          "parameters": ["QString"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "open",
+          "parameters": ["QVariantMap"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "share",
+          "parameters": ["QVariantMap", "QVariantMap"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "share",
+          "parameters": ["QVariantMap"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "copy",
+          "parameters": ["QVariantMap", "QString"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "copy",
+          "parameters": ["QVariantMap"],
           "returnType": "EchoMusic::EchoPluginOperation*",
           "signal": false
         }

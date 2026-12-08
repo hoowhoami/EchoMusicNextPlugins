@@ -765,6 +765,8 @@ declare module 'echo:plugin-sdk' {
     | 'process'
     | 'serverIntercept'
     | 'kugouAuth'
+    | 'clipboardRead'
+    | 'sharing'
     | 'navigation'
     | 'hostSettings'
     | 'cover'
@@ -2954,11 +2956,76 @@ declare module 'echo:plugin-sdk' {
     close(): void;
   }
   export interface EchoPluginClipboard {
+    /** Requires clipboardRead. Rejects text above 1 MiB UTF-8 without truncation. */
+    read(): EchoPluginOperation<string>;
+    /** Grant clipboardRead before registration. Notifications carry no clipboard
+     * payload; call read() when needed. Native events are coalesced while a
+     * callback is pending. Re-register after accountChanged or revocation. */
+    onChanged(
+      id: string,
+      callback: () => void | Promise<void>,
+      immediate?: boolean,
+    ): EchoPluginRegistration | null;
     /** Text-only system clipboard, at most 1 MiB UTF-8. */
     write(text: string): EchoPluginOperation<void>;
     /** Encoded image (PNG/JPEG/BMP/WebP, at most 8 MiB). The host decodes it off
      * the GUI thread with a 4096-per-edge and 16M-pixel budget. */
     writeImage(bytes: ArrayBuffer): EchoPluginOperation<void>;
+  }
+  export type ShareResourceType =
+    'song' | 'playlist' | 'artist' | 'album' | 'plugin' | 'listen-together';
+  export interface ShareTarget {
+    type: ShareResourceType;
+    id: string;
+    query?: Record<string, string>;
+  }
+  export interface EchoPluginShareRequest {
+    /** Cancellable I/O scope; retires on completion, timeout or cancellation.
+     * Open durable dialogs through the main plugin context instead. */
+    readonly context: EchoPluginContext | null;
+  }
+  export interface ShareResolverDefinition {
+    priority?: number;
+    resolve(input: {
+      text: string;
+      source: 'clipboard' | 'external' | 'plugin';
+      request: EchoPluginShareRequest;
+    }): ShareTarget | null | Promise<ShareTarget | null>;
+  }
+  export interface ShareHandlerDefinition {
+    priority?: number;
+    /** Omit to handle every native share resource type. */
+    types?: ShareResourceType[];
+    handle(input: {
+      target: ShareTarget;
+      title: string;
+      metadata: Record<string, JsonValue>;
+      text: string;
+      url: string;
+      appUrl: string;
+      request: EchoPluginShareRequest;
+    }): boolean | Promise<boolean>;
+  }
+  export interface EchoPluginSharing {
+    /** Grant sharing first. Main activation only; native links resolve first.
+     * Higher priority wins; ties sort by registration key. Each attempt has
+     * a 15s deadline. Return null/false to let the next provider try. */
+    registerResolver(
+      id: string,
+      definition: ShareResolverDefinition,
+    ): EchoPluginRegistration | null;
+    registerHandler(id: string, definition: ShareHandlerDefinition): EchoPluginRegistration | null;
+    resolve(text: string): EchoPluginOperation<ShareTarget | null>;
+    open(target: ShareTarget): EchoPluginOperation<boolean>;
+    share(
+      target: ShareTarget,
+      options?: {
+        title?: string;
+        metadata?: Record<string, JsonValue>;
+      },
+    ): EchoPluginOperation<boolean>;
+    /** Explicit default copy; bypasses handlers, including the current one. */
+    copy(target: ShareTarget, title?: string): EchoPluginOperation<boolean>;
   }
   export interface EchoPluginUi {
     /** Main-window overlay; completes when its QML content is ready. */
@@ -6050,6 +6117,7 @@ declare module 'echo:plugin-sdk' {
   }
   export interface EchoPluginContext {
     readonly clipboard: EchoPluginClipboard;
+    readonly sharing: EchoPluginSharing;
     readonly assets: EchoPluginAssets;
     readonly text: EchoPluginText;
     readonly appIcons: EchoPluginAppIcons;

@@ -51,3 +51,5 @@ SDK/tools当前1.0.0，正式包使用`.echomod`。依赖/可选依赖/冲突/�
 结构化持久数据见 [SQLite](docs/sqlite.md)。
 
 备份与存储提供者见 [备份 API](docs/backups.md)。
+
+分享接收/动作处理与剪贴板读取、订阅见[分享与剪贴板](docs/sharing-clipboard.md)。

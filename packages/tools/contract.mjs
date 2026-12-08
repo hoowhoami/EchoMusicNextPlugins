@@ -48,6 +48,8 @@ export function rangeContains(range, version) {
 }
 
 const nativeScriptDefinitions = new Set([
+  'ShareResolverDefinition',
+  'ShareHandlerDefinition',
   'GpuData',
   'FloatTextureData',
   'HostActionDefinition',
