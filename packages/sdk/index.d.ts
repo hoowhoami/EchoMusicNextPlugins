@@ -2994,6 +2994,12 @@ declare module 'echo:plugin-sdk' {
     /** Encoded image (PNG/JPEG/BMP/WebP, at most 8 MiB). The host decodes it off
      * the GUI thread with a 4096-per-edge and 16M-pixel budget. */
     writeImage(bytes: ArrayBuffer): EchoPluginOperation<void>;
+    /** A ready ImageCapture lease, with the same image limits as writeImage.
+     * Pins the encoded file until the worker finishes, so dispose() is safe
+     * after submission. No Canvas, data URL or ArrayBuffer conversion is needed.
+     * Both image methods share two host-wide in-flight slots (including queued
+     * and canceled work); excess requests fail with LimitExceeded. */
+    writeImageCapture(capture: ImageCaptureLease): EchoPluginOperation<void>;
   }
   export type ShareResourceType =
     'song' | 'playlist' | 'artist' | 'album' | 'plugin' | 'listen-together';

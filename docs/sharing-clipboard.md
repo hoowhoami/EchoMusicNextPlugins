@@ -86,3 +86,20 @@ const watcher = ctx.clipboard.onChanged('clipboard-watch', async () => {
 `onChanged(id, callback, immediate?)`在授权后注册，返回租约或null。通知不携带剪贴板内容；省略immediate不立即回调。复用同id替换旧订阅。原生事件在回调在途时合并，最多保留一个后续通知，不轮询，不保证逐次记录每一次变化。读取完整文本上限1MiB UTF-8，超限LimitExceeded而非截断；图片/其它格式读取不在此API。平台的剪贴板访问/事件时机沿Qt和桌面系统限制。
 
 授权被撤销、账号变化或插件退休后不再通知，需重新注册。异步回调中的读取和其它操作继续遵守scope取消与授权检查。
+
+## 直接复制捕获图片
+
+声明 `clipboard.writeImageCapture` feature 后，将就绪的 `ImageCaptureLease` 交给宿主：
+
+```ts
+try {
+  // capture 是已经 ready 的 ImageCaptureLease。
+  await awaitOperation(ctx.clipboard.writeImageCapture(capture));
+} finally {
+  capture.dispose();
+}
+```
+
+无需 Canvas 读回、再次 PNG 编码、data URL 或 ArrayBuffer 转换。宿主后台直接解码捕获文件，GUI 线程只交付系统剪贴板。成功提交后可提前 `dispose()`，在途任务会持有文件直到解码结束。未就绪或已释放的租约返回 `InvalidArgument`。
+
+两种图片写入共享宿主全局两个在途名额，包含排队、取消后尚未退出的 worker 和等待 GUI 交付的结果；超限返回 `LimitExceeded`，完成释放后再由用户动作重试。图片沿用 8MiB 编码、单边 4096、16M 像素上限，不授予剪贴板读取权限；账号变化或停用阻止旧任务交付。`writeImage(bytes)` 仍适用于已有的外部编码图片。

@@ -214,6 +214,8 @@ try {
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
               sharing: [
+                'pluginClipboardWritesAndScopeCancellation',
+                'pluginClipboardCaptureLifetimeAndAdmission',
                 'pluginClipboardReadsSubscriptionsAndRevocation',
                 'pluginSharingResolversHandlersAndCancellation',
               ],
@@ -268,6 +270,7 @@ try {
                       : []),
                     'authSnapshotAuthorizationCurrentSessionAndCancellation',
                     'pluginClipboardWritesAndScopeCancellation',
+                    'pluginClipboardCaptureLifetimeAndAdmission',
                     'pluginMainWindowDialogsLifecycle',
                     'pluginDialogReservedHeightLifecycle',
                     'pluginDialogLoadingStates',

@@ -260,6 +260,7 @@
     "ui.dialogs.height",
     "ui.dialogs.loading",
     "clipboard.write",
+    "clipboard.writeImageCapture",
     "clipboard.read",
     "clipboard.changed",
     "sharing.resolvers",
@@ -1301,6 +1302,12 @@
         {
           "name": "writeImage",
           "parameters": ["QByteArray"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "writeImageCapture",
+          "parameters": ["EchoMusic::ImageCaptureLease*"],
           "returnType": "EchoMusic::EchoPluginOperation*",
           "signal": false
         },
