@@ -2948,9 +2948,32 @@ declare module 'echo:plugin-sdk' {
     title?: string;
     modal?: boolean;
     closeOnMask?: boolean;
+    /** Initial business loading state. The host also shows loading while
+     * constructing the body. Requires ui.dialogs.loading. */
+    loading?: boolean;
+    /** Default loading animation caption (at most 256 characters).
+     * Also available to custom loading components as dialog.loadingText. */
+    loadingText?: string;
+    /** Optional package-relative QML Item replacing the default loading UI.
+     * Declare required plugin and dialog properties, as for component.
+     * While it loads, or if it fails, the host default remains available. */
+    loadingComponent?: string;
   }
   export interface EchoPluginDialog {
     readonly active: boolean;
+    /** Read combines body construction and business loading. Write controls
+     * business loading only. Hidden body retains its instance and draft. */
+    loading: boolean;
+    /** Caption for the default loader; custom components may reuse it.
+     * Assignments are limited to 256 characters. */
+    loadingText: string;
+    /** Non-empty text replaces body/loading UI with host error feedback.
+     * Clear to restore the current loading/body state. Limited to 2048 characters.
+     * A structural QML failure remains terminal until close. */
+    errorMessage: string;
+    /** Body instantiated, loading false, and no error. Does not imply that
+     * images, network data or a rendered frame are ready. */
+    readonly contentReady: boolean;
     readonly changed: QtSignal;
     readonly closed: QtSignal;
     close(): void;

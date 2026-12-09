@@ -258,6 +258,7 @@
     "kugou.authSnapshot",
     "ui.dialogs",
     "ui.dialogs.height",
+    "ui.dialogs.loading",
     "clipboard.write",
     "clipboard.read",
     "clipboard.changed",
@@ -1826,6 +1827,30 @@
         {
           "constant": false,
           "name": "active",
+          "type": "bool",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "loading",
+          "type": "bool",
+          "writable": true
+        },
+        {
+          "constant": false,
+          "name": "loadingText",
+          "type": "QString",
+          "writable": true
+        },
+        {
+          "constant": false,
+          "name": "errorMessage",
+          "type": "QString",
+          "writable": true
+        },
+        {
+          "constant": false,
+          "name": "contentReady",
           "type": "bool",
           "writable": false
         }

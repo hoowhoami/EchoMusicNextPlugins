@@ -169,7 +169,7 @@ await awaitOperation(ctx.clipboard.write('要复制的文本'));
 dialog.close();
 ```
 
-`showDialog` 使用主窗口共享弹层，保留当前页面，不需windows授权。宽度160..2048逻辑px并服从主窗边界，title默认插件名，modal/closeOnMask默认true；Escape始终可关闭。声明 `ui.dialogs.height` 后可指定可选 `height`（含标题与内边距的总高度，160..2048逻辑px）；外框立即按该高度显示并服从主窗可用高度，首帧后异步装入正文，避免加载后撑大。省略时仍按正文自然高度布局。返回operation在正文准备完成时交付句柄，可取消尚未完成的打开；句柄支持active/changed/closed/close。最多同时8个。正文自备自然高度和必要滚动：
+`showDialog` 使用主窗口共享弹层，保留当前页面，不需windows授权。宽度160..2048逻辑px并服从主窗边界，title默认插件名，modal/closeOnMask默认true；Escape始终可关闭。声明 `ui.dialogs.height` 后可指定可选 `height`（含标题与内边距的总高度，160..2048逻辑px），服从主窗可用高度；省略时按正文或加载区域的自然高度布局。弹层立即整体入场，正文异步构造期间显示默认加载动画与文案，就绪后原位替换，不重新播放入场。返回operation在弹层已打开且正文实例完成时交付句柄，不等待业务数据、图片或首个渲染帧；可取消尚未完成的打开。句柄支持active/changed/closed/close。最多同时8个。正文自备自然高度和必要滚动：
 
 ```qml
 import QtQuick
@@ -179,6 +179,54 @@ Item {
     required property EchoPluginDialog dialog
     implicitHeight: 160
     // 按钮调用 dialog.close()；命令使用本呈现作用域的 plugin。
+}
+```
+
+声明 `ui.dialogs.loading` 可控制业务加载和加载界面：
+
+```ts
+const dialog = await awaitOperation(
+  ctx.ui.showDialog({
+    component: 'ShareDialog.qml',
+    title: '分享歌曲',
+    height: 480,
+    loading: true,
+    loadingText: '正在生成分享卡片…',
+    // 可选：整体替换默认加载界面
+    loadingComponent: 'ShareLoading.qml',
+  }),
+);
+try {
+  await prepareShareCard();
+  if (dialog.active) dialog.loading = false;
+} catch (error) {
+  if (dialog.active) dialog.errorMessage = '分享卡片生成失败，请关闭后重试';
+}
+```
+
+- `loading` 写入控制业务加载；读取还包含正文构造状态。业务数据未就绪时需显式设为true，宿主不会猜测网络/图片是否完成。也可在正文用原生QML Binding绑定 `dialog.loading` 到业务状态。
+- 默认加载区域是宿主转圈动画和文案，随主题/动效偏好，关闭沿用弹窗原有入口。`loadingText` 默认“正在加载…”，可在选项或句柄动态配置，最多256字符；传空字符串隐藏文案。
+- `loadingComponent` 是包内QML Item，和正文一样声明必需的 `plugin`、`dialog` 属性并提供 `implicitHeight`。它整体接管加载区域，宿主不再额外叠加文案；可自行使用 `dialog.loadingText`。自定义组件异步构造期间或失败时回退默认加载界面。结束加载即销毁自定义加载实例，再次加载按需重建；不要将持久业务任务放在其中。
+- `errorMessage` 非空时显示宿主错误反馈，优先于加载和正文，赋空恢复当前状态；最多2048字符。正文QML结构加载失败会返回ComponentError并保留可关闭的错误界面，需关闭后重试。
+- `contentReady` 只表示正文已实例化、loading为false且无错误。加载/错误切换保留正文及草稿，不重开弹层；关闭、账号切换或作用域退休后设置状态无效。在加载组件内需要额外按钮时可自行添加并调用 `dialog.close()`。
+
+自定义加载组件可复用宿主动画：
+
+```qml
+import QtQuick
+import QtQuick.Layouts
+import EchoMusic.Controls
+import EchoMusic.PluginSdk
+import EchoMusic.Theme
+Item {
+    required property EchoPluginContext plugin
+    required property EchoPluginDialog dialog
+    implicitHeight: 180
+    ColumnLayout {
+        anchors.centerIn: parent
+        EchoSpinner { Layout.alignment: Qt.AlignHCenter; color: Theme.floating.accentText }
+        Text { text: dialog.loadingText; color: Theme.floating.secondaryText }
+    }
 }
 ```
 

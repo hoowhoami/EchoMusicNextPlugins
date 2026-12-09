@@ -222,3 +222,27 @@ export function activate(ctx) {
 `ctx.appearance.snapshot`与`ctx.fonts`复用ThemeStore及完整字体回退链。用户显式字体、强调色、透明度、系统材质和减少动效优先。插件自己的动画也应读取motionEnabled，重资源须属于可见组件scope。
 
 `ctx.windows.snapshot/command`统一控制Mini和桌面歌词的显示、面板、置顶等设置、锁定和有效窗口边界。窗口未开时查询不创建窗口；边界设置需要窗口已打开并满足宿主原生尺寸范围。窗口定位、拖动、持久化和关闭仍由FloatingPlayerController负责。
+
+## 弹窗和抽屉的加载界面
+
+宿主及插件QML共用 `EchoDialog` / `EchoDrawer` 的 `loading`、`loadingText` 和 `loadingComponent`。未传自定义组件时显示宿主转圈动画与文案；`loadingText: ""` 隐藏文案。自定义组件整体替换正文加载区域，按需引用外层文案，不再叠加默认文字。`errorMessage` 非空优先显示错误反馈；`contentReady` 表示正文完成实例化且无显式加载/错误，不等同业务资源已就绪。
+
+```qml
+EchoDialog {
+    id: panel
+    heading: "分享"
+    loading: model.preparing
+    loadingText: "正在生成分享卡片…"
+    loadingComponent: Component {
+        Item {
+            implicitHeight: 180
+            // 可在这里绘制骨架、进度或动画，也可使用panel.loadingText。
+        }
+    }
+    body: Component { ShareContent {} }
+}
+```
+
+`EchoDrawer` 同样支持这些属性，以 `headerContent`、`body`、`footerContent` 配置三个区域。使用共享加载能力时通过 `body` 提供正文，避免覆盖整个 `contentItem`。加载切换保留正文实例、草稿和当前弹层，只替换正文区域，不重播打开动画；自定义加载实例在加载结束时销毁。关闭沿既有标题按钮、Escape及遮罩配置，默认加载区不另加取消按钮。
+
+`ctx.ui.showDialog()` 对应的JS配置中，`loadingComponent` 使用包内QML文件路径，加载组件收到必需的 `plugin`、`dialog` 属性；共享QML组件本身则传 `Component`，使用QML原生上下文与绑定。调用者声明 `ui.dialogs.loading`，完整示例见[SDK](sdk.md)。
