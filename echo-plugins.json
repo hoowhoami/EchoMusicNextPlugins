@@ -72,6 +72,11 @@
     {
       "id": "echo-fantasy-theme",
       "repo": "https://github.com/yda0412/Echo-fantasy"
+    },
+    {
+      "id": "webdav-music",
+      "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
+      "path": "plugins/webdav-music"
     }
   ]
 }
