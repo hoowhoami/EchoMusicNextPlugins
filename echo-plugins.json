@@ -77,6 +77,10 @@
       "id": "webdav-music",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/webdav-music"
+    },
+    {
+      "id": "huawei-music-theme",
+      "repo": "https://github.com/mingliangsky/mingliangsky"
     }
   ]
 }
