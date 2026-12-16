@@ -246,6 +246,7 @@ try {
                     'graphicsCubeVolumeSlicesAndRecovery',
                     'graphicsSharedResourcesScopesDevicesAndRecovery',
                     'graphicsQtTextureSourcesLifecycle',
+                    'graphicsBackdropTexture',
                     'graphicsNativeGlyphAtlasLifecycle',
                     'graphicsMultipleStreamsInstancesAndReflection',
                     'appearancePreviewCatalogAndFloatingIsolation',

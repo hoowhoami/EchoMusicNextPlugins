@@ -766,6 +766,7 @@ declare module 'echo:plugin-sdk' {
     | 'serverIntercept'
     | 'kugouAuth'
     | 'clipboardRead'
+    | 'backdropRead'
     | 'sharing'
     | 'navigation'
     | 'hostSettings'
@@ -2129,6 +2130,16 @@ declare module 'echo:plugin-sdk' {
     readonly errorString: string;
     readonly changed: QtSignal;
     dispose(): void;
+  }
+  /** QML BackdropTexture. Local, live, read-only sampler for a mounted visual.
+   * Requires graphics.backdropTexture, graphics and the backdropRead grant.
+   * Rebind the sampler and any imported resources when textureChanged fires.
+   */
+  export interface EchoBackdropTexture extends QtQuickItem {
+    graphics: EchoPluginGraphics | null;
+    readonly graphicsChanged: QtSignal;
+    readonly texture: QtQuickItem | null;
+    readonly textureChanged: QtSignal;
   }
   export interface EchoGpuSurface {
     /** Borrow a full, non-atlas texture provider/layer from this plugin and window. */
@@ -5494,7 +5505,9 @@ declare module 'echo:plugin-sdk' {
     };
     playlistCategories: { arguments: {}; result: KugouDto_playlist_tags_Category[] };
     playlistDetails: {
-      arguments: { ids: readonly string[] };
+      arguments:
+        | { ids: readonly string[]; creatorId?: never; specialId?: never }
+        | { creatorId: string; specialId: string; ids?: never };
       result: KugouDto_playlist_detail_PlaylistDetail[];
     };
     playlistImportResult: {
@@ -5881,7 +5894,7 @@ declare module 'echo:plugin-sdk' {
     ): EchoPluginOperation<KugouMethods['playlistCategories']['result']>;
     request(
       method: 'playlistDetails',
-      arguments: { ids: readonly string[] },
+      arguments: KugouMethods['playlistDetails']['arguments'],
     ): EchoPluginOperation<KugouMethods['playlistDetails']['result']>;
     request(
       method: 'playlistImportResult',

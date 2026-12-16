@@ -129,6 +129,7 @@
     "appearance",
     "appIcons",
     "clipboardRead",
+    "backdropRead",
     "sharing"
   ],
   "contexts": ["main"],
@@ -156,6 +157,7 @@
     "graphics.sharedResources",
     "graphics.vertexStreams",
     "graphics.textureSources",
+    "graphics.backdropTexture",
     "text.glyphs",
     "graphics.glyphRun.canvas",
     "graphics.glyphAtlases",
@@ -203,6 +205,7 @@
     "ui.scroll",
     "lyrics.effects",
     "kugou.api",
+    "kugou.playlistSpecialId",
     "kugou.verification",
     "storage",
     "storage.sqlite",
@@ -268,7 +271,7 @@
     "sharing.operations",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.13",
+  "hostVersion": "0.1.14",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
@@ -346,6 +349,37 @@
           "constant": false,
           "name": "busy",
           "type": "bool",
+          "writable": false
+        }
+      ]
+    },
+    "EchoBackdropTexture": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "graphicsChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "textureChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        }
+      ],
+      "properties": [
+        {
+          "constant": false,
+          "name": "graphics",
+          "type": "EchoMusic::EchoPluginGraphics*",
+          "writable": true
+        },
+        {
+          "constant": false,
+          "name": "texture",
+          "type": "QQuickItem*",
           "writable": false
         }
       ]

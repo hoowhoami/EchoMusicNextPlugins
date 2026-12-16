@@ -47,3 +47,49 @@ color = vec4(linear * p.a, p.a);
 ## 与 GlyphRun / ImageCapture 的关系
 
 GlyphRun 仍负责字体回退、连字、原生指标、准备和绘制。组件纹理导入不提供字形 atlas、UV 或字形实例表；需要直接采样字形时使用 [字形图集 API](gpu-glyph-atlases.md)，两者不互相替代。启用原生文字层后可在此基础上增加 RHI 后处理；应同时等文字组件与借用纹理就绪。ImageCapture 的编码文件用于持久资产/导出，职责也继续保留。
+
+## 局部背景纹理
+
+主窗口内由 `ui.parts.mount` 或 `ui.parts.contribute` 创建的组件可以声明 `graphics.backdropTexture` feature 和 `graphics`、`backdropRead` 两项 capability。先在插件入口按需申请授权。用户可随时撤销。背景可能包含个人信息，授权前请说明用途。只读限制保护的是宿主原纹理，插件可以另行渲染和读取自己的输出。
+
+```ts
+await awaitOperation(ctx.permissions.request('backdropRead', '在搜索浮层中根据背景绘制折射'));
+```
+
+在挂载组件内用 `BackdropTexture` 的位置和尺寸指定采样矩形。下面的 `source` 是 Qt Quick 默认片段着色器使用的采样器名。自定义着色器可按自己的法线和 UV 偏移采样。
+
+```qml
+import QtQuick
+import EchoMusic.PluginSdk
+
+Item {
+    id: view
+    required property EchoPluginContext plugin
+    required property EchoUiPartRef part
+
+    BackdropTexture {
+        id: glass
+        anchors.fill: parent
+        graphics: view.plugin.graphics
+    }
+    Rectangle {
+        anchors.fill: parent
+        visible: glass.texture === null
+        color: "#30343a"
+    }
+    Loader {
+        anchors.fill: parent
+        active: glass.texture !== null
+        sourceComponent: ShaderEffect {
+            property var source: glass.texture
+        }
+    }
+}
+```
+
+使用 RHI 时另声明 `graphics.rhi` 与 `graphics.textureSources`。在同一插件和窗口的画布已就绪且 `glass.texture` 非空时，调用 `surface.importTextureSource(glass.texture)`，将返回资源的 `id` 作为只读 texture binding，搭配 sampler。首次绘制后通过资源的 `ready` 和 `generation` 跟踪原生纹理。收到 `textureChanged` 后放弃旧绑定，非空时重新导入和提交。不要写入、分享或直接回读借用纹理。
+
+- 浮层位于主场景上方时，可取主场景中的背景和正文。整个 Overlay（包括其它弹窗）、系统桌面和系统材质均不在采样范围。
+- 同一插件在主场景内有挂载时，改取独立的主题背景层（含播放栏面板底色）。这里不含其上的正文、其它控件或弹窗内容。若采样会包含本插件的主题或挂载，返回空。这个接口无法在任意两层之间截取最终合成画面。
+- 采样矩形必须完整落在挂载范围、祖先裁剪、源和窗口内。按实际场景缩放和窗口 DPR 分配，单边最多 4096 设备像素、最多 8 Mi 像素，受 16 个绘制面及渲染目标预算约束。旋转、镜像、越界、预算不足、软件渲染、登录、验证及未开放的窗口或场景均使用回退。
+- 隐藏、最小化、撤权、账号或呈现切换会释放旧资源。恢复可用时以新纹理为准。插件可通过 `enabled` 主动停用采样，独立于宿主浮层的模糊开关。

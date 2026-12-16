@@ -33,6 +33,10 @@ if (!registration) throw new Error('分享解析器未注册');
 
 目标为`{type,id,query?}`，type支持`song`、`playlist`、`artist`、`album`、`plugin`、`listen-together`。歌曲id是32位音频hash；query是字符串键值，可保留`albumAudioId`、`albumId`等既有身份。宿主校验目标并通过原有分享落地页读取内容，不接受任意宿主QObject或路由。
 
+歌单有正式集合 ID 时直接使用该 ID。网页只提供短码时，保留非空目标 id，并把创建者与公开歌单编号作为十进制字符串一并返回，例如 `{ type: 'playlist', id: '3zb7tta9zqz087', query: { userid: '589524259', specialid: '8266680' } }`。宿主用二者查询正式集合 ID 再打开详情。不要把 `gcid_` 短码当成集合 ID，也不要把分享者当成创建者。
+
+需要直接查询时，声明 `kugou.api`、`kugou.playlistSpecialId` 和 `kugouApi` 能力，调用 `ctx.kugou.request('playlistDetails', { creatorId: '589524259', specialId: '8266680' })`。返回已有的歌单详情数组。此参数组合和批量 `{ ids }` 互斥。只返回解析目标的插件无需调用此接口。
+
 原生分享链接先于插件解析。其它输入按priority从高到低，同值按稳定注册键依次尝试。返回null、非法目标、异常或超时让后续解析器继续；穷尽返回null。剪贴板识别后仍由宿主显示“打开”提示，用户点击才导航。新文本、换账号或关闭取消旧结果，房间邀请保持预览确认。
 
 ## 发起分享
