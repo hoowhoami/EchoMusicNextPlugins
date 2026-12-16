@@ -10,6 +10,9 @@ export function activate(ctx: EchoPluginContext): Promise<void> {
 }
 
 function checkReadonlyContract(ctx: EchoPluginContext): void {
+  const fromLogin: boolean = ctx.autoStarted;
+  // @ts-expect-error Only the host determines how the process started.
+  ctx.autoStarted = !fromLogin;
   // @ts-expect-error The host owns playback state.
   ctx.player.volume = 30;
   // @ts-expect-error Domain methods accept typed positions, not arbitrary routing.

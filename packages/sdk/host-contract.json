@@ -145,6 +145,7 @@
     "playback.clock",
     "appearance.overrides",
     "app.icons",
+    "app.autoStarted",
     "files.audioMetadata",
     "graphics.rhi",
     "graphics.resources",
@@ -271,7 +272,7 @@
     "sharing.operations",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.14",
+  "hostVersion": "0.1.15",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
@@ -1519,6 +1520,12 @@
           "constant": true,
           "name": "contextId",
           "type": "QString",
+          "writable": false
+        },
+        {
+          "constant": true,
+          "name": "autoStarted",
+          "type": "bool",
           "writable": false
         },
         {

@@ -6174,6 +6174,8 @@ declare module 'echo:plugin-sdk' {
     readonly installationId: string;
     readonly activationGeneration: string;
     readonly contextId: string;
+    /** The host process was launched with a login-item marker. Unchanged on reactivation. */
+    readonly autoStarted: boolean;
     readonly active: boolean;
     readonly audio: EchoPluginAudio;
     readonly graphics: EchoPluginGraphics;

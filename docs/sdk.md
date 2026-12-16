@@ -31,6 +31,22 @@ SDK协议当前1.0.0，QML模块URI保留EchoMusic.PluginSdk 1.0。
 通过正式可执行文件的 `--plugin-dir /absolute/package/path` 导入可信本地目录或 `.echomod`，可重复传入。包在工作线程验证和复制；安装目录、私有数据、发布和平台声明见[包与依赖](plugin-packages.md)。拒绝包内符号链接、路径越界、qmldir 原生 plugin 声明、超过 128 MiB 或 4096 文件的包。
 退出后从安装副本恢复，不需要原始源码目录继续存在。`PluginRuntime.reload(installationId)` 会先停用和排空旧 scope，再重新采集该来源，按摘要发布新版本；启用偏好和安装身份保留。不提供旧Vue/Electron插件兼容。正式管理/源/分享及开发目录/.echomod/批量安装、更新/卸载已接入；更新失败同时回滚安装代码和私有数据，外部授权目录不回滚。
 
+## 识别开机自启动
+
+`ctx.autoStarted` 是当前宿主进程的只读布尔值。依赖该字段时，在清单 `requires.features` 声明 `app.autoStarted`，无需额外权限。兼容旧宿主的插件可以先检查支持情况。
+
+```js
+export function activate(ctx) {
+  if (ctx.supports('app.autoStarted') && ctx.autoStarted) {
+    // 仅在系统登录时拉起的进程里安排后台任务。
+  }
+}
+```
+
+Windows、Linux 登录项带有 `--autostart`，macOS 识别系统登录项事件。显式传入 `--autostart` 也会返回 `true`。手动启动、应用内重启和未带标记的旧登录项返回 `false`。是否启用了自启动、窗口是否最小化、开机时间都不参与判断。
+
+同一进程中，用户再次打开应用、切换设置或重载插件不会改变该值。插件稍后启用时也能读到它。需要只执行一次的任务应自行去重，自动退出前还要检查当前播放和用户操作。
+
 ## 类型与作用域
 
 QML 导入 `EchoMusic.PluginSdk 1.0`，由 Qt 生成 `.qmltypes`。JS/TypeScript作者使用 `@echomusicnext/plugin-sdk`（本仓库`packages/sdk/index.d.ts`），提供只读上下文、具名服务、操作结果与Signal契约；类型检查示例在 `tests/types/authoring.ts`，只用于开发。公开类型为 `EchoPluginContext`、`EchoPluginPlayer`、`EchoPluginReadModel`、`EchoPluginUi`、`EchoPluginIo`、`EchoPluginRegistry`、`EchoPluginOperation`、`EchoPluginRegistration`、`EchoPluginTask`、`EchoPluginPage`。服务和句柄均由宿主创建；业务页面不接触裸 FFI、SQL 连接、账号凭证或宿主服务 QObject。

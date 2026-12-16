@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|favorites|websocket|climax|sharing|dialogs] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|sharing|dialogs] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -138,9 +138,16 @@ try {
       );
       if (
         values.suite &&
-        !['all', 'ui', 'favorites', 'websocket', 'climax', 'sharing', 'dialogs'].includes(
-          values.suite,
-        )
+        ![
+          'all',
+          'ui',
+          'startup',
+          'favorites',
+          'websocket',
+          'climax',
+          'sharing',
+          'dialogs',
+        ].includes(values.suite)
       )
         throw new Error('Unknown host test suite');
       const favoriteTests = [
@@ -208,8 +215,9 @@ try {
       ];
       const result = await execute(
         path.resolve(values['runtime-test']),
-        ['favorites', 'websocket', 'climax', 'sharing', 'dialogs'].includes(values.suite)
+        ['startup', 'favorites', 'websocket', 'climax', 'sharing', 'dialogs'].includes(values.suite)
           ? {
+              startup: ['processLaunchFlagAcrossPluginScopes'],
               favorites: favoriteTests,
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
@@ -227,6 +235,7 @@ try {
               ],
             }[values.suite]
           : [
+              'processLaunchFlagAcrossPluginScopes',
               'platformManifestValidationAndDependencies',
               'platformInstallationUpdateAndStartup',
               'platformCatalogCacheAndProductionCard',
