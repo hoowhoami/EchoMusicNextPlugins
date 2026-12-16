@@ -15,5 +15,9 @@
   },
   "capabilities": ["theme"],
   "contexts": ["main"],
-  "tags": ["主题", "静态", "液态玻璃"]
+  "tags": ["主题", "静态", "液态玻璃"],
+  "distribution": {
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/liquid-glass-v1.0.0/liquid-glass-1.0.0.echomod",
+    "sha256": "0c0e27f4148fac380a03aaf7ba31ce3c11f88287dad4f23717dd67d1e8b723e1"
+  }
 }
