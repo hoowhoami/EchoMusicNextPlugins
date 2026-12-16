@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|sharing|dialogs|graphics] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|lyrics|sharing|dialogs|graphics] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -148,6 +148,7 @@ try {
           'favorites',
           'websocket',
           'climax',
+          'lyrics',
           'sharing',
           'dialogs',
           'graphics',
@@ -232,15 +233,27 @@ try {
       ];
       const result = await execute(
         path.resolve(values['runtime-test']),
-        ['startup', 'favorites', 'websocket', 'climax', 'sharing', 'dialogs', 'graphics'].includes(
-          values.suite,
-        )
+        [
+          'startup',
+          'favorites',
+          'websocket',
+          'climax',
+          'lyrics',
+          'sharing',
+          'dialogs',
+          'graphics',
+        ].includes(values.suite)
           ? {
               startup: ['processLaunchFlagAcrossPluginScopes'],
               favorites: favoriteTests,
               graphics: graphicsTests,
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
+              lyrics: [
+                'lyricControlsAndProgressSnapping',
+                'lyricRomanizationSnapshotsUseBaseTiming',
+                'lyricSnapshotsShareDocumentsAcrossLineChanges',
+              ],
               sharing: [
                 'pluginClipboardWritesAndScopeCancellation',
                 'pluginClipboardCaptureLifetimeAndAdmission',
@@ -298,6 +311,7 @@ try {
                     'pluginDialogLoadingStates',
                     'hostNavigationRoutesHistoryCancellationAndAccount',
                     'hostSettingsPersistenceSubscriptionsAndRevocation',
+                    'lyricControlsAndProgressSnapping',
                     'hostActionsDynamicAsyncAndLifecycle',
                     'hostActionsProductionHoverBadgeAndBusy',
                     'hostCoverFallbackPriorityErrorsThemeAndRetirement',

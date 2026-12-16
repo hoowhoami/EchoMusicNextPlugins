@@ -26,6 +26,28 @@ async function useHost() {
   // @ts-expect-error snapshots are readonly
   network.githubProxyUrl = '';
   void address;
+  const lyrics = await awaitOperation(c.settings.read('lyrics'));
+  const showLyrics: boolean = lyrics.playerBarLyrics;
+  const controls = await awaitOperation(
+    c.settings.observe('controls', 'lyrics', (values) => {
+      const snap: boolean = values.snapToLyric;
+      const model = c.player.lyrics;
+      const index: number = snap ? model.snapIndexAt(2500, c.player.durationMs) : -1;
+      const target: number = c.lyrics.model.singingStartAt(index);
+      if (showLyrics && index >= 0) void model.row(index);
+      void target;
+    }),
+  );
+  controls.dispose();
+  c.settings.update('lyrics', { fontScale: 1.2 });
+  // @ts-expect-error the switch is owned by the host
+  c.settings.update('lyrics', { snapToLyric: true });
+  // @ts-expect-error mixing writable and read-only keys is invalid
+  c.settings.update('lyrics', { fontScale: 1.2, playerBarLyrics: true });
+  // @ts-expect-error do not write a whole snapshot back to the host
+  c.settings.update('lyrics', lyrics);
+  // @ts-expect-error only lyrics have sentence timing
+  c.player.queue.snapIndexAt(2500, 20000);
   const prefs = await awaitOperation(c.settings.read('playback'));
   const fade: number = prefs.volumeFadeMs;
   const compatibility: true = prefs.compatibilityMode;

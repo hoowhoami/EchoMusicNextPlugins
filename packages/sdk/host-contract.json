@@ -167,6 +167,7 @@
     "graphics.readback",
     "ui.navigation",
     "settings.host",
+    "settings.lyricControls",
     "settings.network",
     "ui.actions",
     "cover.themed",
@@ -189,6 +190,7 @@
     "playback.media.read",
     "playback.queue",
     "playback.lyrics",
+    "playback.lyrics.snap",
     "playback.climax",
     "appearance.read",
     "commands",
@@ -2693,6 +2695,24 @@
       ],
       "properties": []
     },
+    "EchoPluginLyricModel": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "snapIndexAt",
+          "parameters": ["qlonglong", "qlonglong"],
+          "returnType": "int",
+          "signal": false
+        },
+        {
+          "name": "singingStartAt",
+          "parameters": ["int"],
+          "returnType": "qlonglong",
+          "signal": false
+        }
+      ],
+      "properties": []
+    },
     "EchoPluginLyrics": {
       "enums": [],
       "methods": [
@@ -2767,7 +2787,7 @@
         {
           "constant": true,
           "name": "model",
-          "type": "EchoMusic::EchoPluginReadModel*",
+          "type": "EchoMusic::EchoPluginLyricModel*",
           "writable": false
         }
       ]
@@ -3250,7 +3270,7 @@
         {
           "constant": true,
           "name": "lyrics",
-          "type": "EchoMusic::EchoPluginReadModel*",
+          "type": "EchoMusic::EchoPluginLyricModel*",
           "writable": false
         },
         {

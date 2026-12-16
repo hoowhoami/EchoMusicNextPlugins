@@ -39,6 +39,38 @@ watch.dispose();
 
 订阅在提交后发送当前快照，之后合并同一轮变化，仅在该域实际值变化时回调。撤权、账号变化及停用撤销订阅，取消尚未执行的写入。已完成的设置写入作为用户偏好持久保留。账号凭证、任意 QSettings 路径、协议接受状态和任意本地文件路径不属于此接口。背景资源仍使用主题/文件授权 API。
 
+### 歌词开关与自绘进度条
+
+在清单的 `requires.features` 声明 `settings.host`、`settings.lyricControls`，并在 `capabilities` 声明 `hostSettings`。授权后，`ctx.settings.read('lyrics')` 和订阅快照都包含以下只读布尔值，默认均关闭。
+
+- `snapToLyric` 决定点击和拖动进度条时是否对齐歌词句首。
+- `playerBarLyrics` 决定播放栏是否显示动态歌词。
+
+`catalog()` 将两项标为 `writable: false`。向 `update` 传入其中任何一项都会使整个补丁以 `InvalidArgument` 失败，只提交需要修改的可写字段。
+
+若进度条还需要查询落点，在 `requires.features` 声明 `playback.lyrics.snap`。查询只使用当前歌词模型，无需设置授权，不读取偏好，也不会改变播放位置。皮肤可从 `page.player.lyrics` 调用同一模型。
+
+```ts
+const watch = await awaitOperation(
+  ctx.settings.observe('player-controls', 'lyrics', (values) => {
+    // 把当前值交给皮肤，首次回调前保留原始进度。
+    setControls(values.snapToLyric, values.playerBarLyrics);
+  }),
+);
+
+function pointerTarget(ms: number, snapToLyric: boolean): number {
+  const raw = Math.round(ms);
+  if (!snapToLyric) return raw;
+  const model = ctx.player.lyrics;
+  const row = model.snapIndexAt(raw, ctx.player.durationMs);
+  return row < 0 ? raw : model.singingStartAt(row);
+}
+```
+
+`setControls` 由皮肤实现。不再使用时调用 `watch.dispose()`。撤权或切换账号后旧订阅失效，清除本地偏好副本。旧宿主缺少必要 feature 时会拒绝加载，兼容旧宿主的插件可改为检查字段和方法是否存在，缺失时使用原始进度。
+
+`snapIndexAt` 返回从 0 开始的行号，跳过空行和被过滤的行。优先选择前方 2.5 秒内的句首，否则最多回退 10 秒。端点、无时间轴或没有合适的句首时返回 -1。`singingStartAt` 返回首字或原句起唱毫秒，越界返回 -1。不要再加歌词显示偏移。预览和松手时均用当前文档重新查询，松手时核对曲目代次后只跳转一次。键盘定位直接使用原始进度。
+
 ### 网络设置
 
 网络域自宿主 0.1.3 提供，manifest 可用 `requires.hostVersion: ">=0.1.3"` 限定版本；同时声明 `settings.network` feature（保留 `settings.host`）及 `hostSettings` capability。`HostNetworkSettings` 包含以下四项，读写和订阅使用同一个 `NetworkPreferences` 所有者：
