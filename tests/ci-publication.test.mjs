@@ -147,6 +147,42 @@ async function fixture(t) {
   return { root, remote, git, head, sourceFile, artifact, records, events, state, publish, pushed };
 }
 
+test('first theme release keeps the indexed locator and only writes verified metadata', async (t) => {
+  const { root, git, state, publish, pushed } = await fixture(t);
+  const source = 'plugins/liquid-glass';
+  await cp(new URL('../plugins/liquid-glass/', import.meta.url), path.join(root, source), {
+    recursive: true,
+  });
+  const themeFile = path.join(root, source, 'manifest.json');
+  const initial = JSON.parse(await readFile(themeFile, 'utf8'));
+  delete initial.distribution;
+  await writeFile(themeFile, JSON.stringify(initial));
+  const configPath = path.join(root, 'echo-plugin.build.json');
+  const config = JSON.parse(await readFile(configPath, 'utf8'));
+  config.plugins.push(source);
+  await writeFile(configPath, JSON.stringify(config));
+  const indexFile = path.join(root, 'echo-plugins.json');
+  const catalog = JSON.parse(await readFile(indexFile, 'utf8'));
+  catalog.plugins.push({ id: initial.id, path: source });
+  await writeFile(indexFile, JSON.stringify(catalog));
+  await git('add', source, 'echo-plugin.build.json', 'echo-plugins.json');
+  await git('commit', '-m', 'new official theme');
+  await git('push', 'origin', 'main');
+  const commit = await git('rev-parse', 'HEAD');
+  const original = JSON.parse(await pushed('echo-plugins.json'));
+  const versions = { [initial.id]: initial.version };
+  state.corruptDownload = true;
+  await assert.rejects(publish(versions, commit));
+  assert.deepEqual(JSON.parse(await pushed('echo-plugins.json')), original);
+  assert.deepEqual(JSON.parse(await pushed(source + '/manifest.json')), initial);
+  state.corruptDownload = false;
+  await publish(versions, commit);
+  const index = JSON.parse(await pushed('echo-plugins.json'));
+  assert.deepEqual(index, original);
+  const theme = JSON.parse(await pushed(source + '/manifest.json'));
+  assert.equal(theme.distribution.artifact, releaseLocation(config.repository, theme).artifact);
+});
+
 test('migration publishes original bytes before switching manifests and removing tracked archives without rewriting history', async (t) => {
   const { root, git, head, sourceFile, artifact, records, publish, pushed } = await fixture(t);
   const original = await readFile(path.join(root, artifact));

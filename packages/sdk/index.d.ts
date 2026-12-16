@@ -434,6 +434,27 @@ declare module 'echo:plugin-sdk' {
     leaveX?: number;
     leaveY?: number;
   }
+  /** Host-rendered controls. No texture access or backdropRead grant is involved. */
+  export interface ThemeMaterial {
+    windowFrosted?: boolean;
+    floatingFrosted?: boolean;
+    blurSigma?: number;
+    backdropFillOpacity?: number;
+    /** Declare appearance.liquidGlass when using the host glass style. */
+    style?: 'standard' | 'liquidGlass';
+    /** 0–1, default 0.65. */
+    refraction?: number;
+    /** 0–1, default 0.12. */
+    dispersion?: number;
+    /** Lens blur in logical pixels, 0–16. */
+    blur?: number;
+    /** 0–1. */
+    highlight?: number;
+    /** Press and stretch response, 0–1, default 0.6. */
+    elasticity?: number;
+    /** 0–64 logical pixels, limited by each control's size. */
+    thickness?: number;
+  }
   export interface ThemeVariant {
     palette?: ThemePalette;
     floating?: SurfacePalette;
@@ -445,12 +466,7 @@ declare module 'echo:plugin-sdk' {
         number
       >
     >;
-    material?: {
-      windowFrosted?: boolean;
-      floatingFrosted?: boolean;
-      blurSigma?: number;
-      backdropFillOpacity?: number;
-    };
+    material?: ThemeMaterial;
     accentGradient?: GradientDefinition;
     pageTransition?: PageTransitionDefinition;
   }
@@ -459,6 +475,8 @@ declare module 'echo:plugin-sdk' {
     dark?: ThemeVariant;
   }
   export interface ThemeDefinition {
+    /** Shared base. light/dark and resolve() override individual fields. */
+    material?: ThemeMaterial;
     type?: 'default' | 'solid' | 'dynamic';
     defaultMode?: 'system' | 'light' | 'dark';
     id: string;
@@ -2130,6 +2148,23 @@ declare module 'echo:plugin-sdk' {
     readonly errorString: string;
     readonly changed: QtSignal;
     dispose(): void;
+  }
+  /** QML LiquidGlass in EchoMusic.PluginSdk. Requires graphics.liquidGlass,
+   * graphics and a separate backdropRead grant. Mount as a background.
+   */
+  export interface LiquidGlass extends QtQuickItem {
+    graphics: EchoPluginGraphics | null;
+    radius: number;
+    thickness: number;
+    refraction: number;
+    dispersion: number;
+    blur: number;
+    highlight: number;
+    interactive: boolean;
+    tint: QtColor | string;
+    fallbackColor: QtColor | string;
+    readonly ready: boolean;
+    readonly readyChanged: QtSignal;
   }
   /** QML BackdropTexture. Local, live, read-only sampler for a mounted visual.
    * Requires graphics.backdropTexture, graphics and the backdropRead grant.

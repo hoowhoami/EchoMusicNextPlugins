@@ -1,0 +1,19 @@
+{
+  "format": "echomod",
+  "schemaVersion": 1,
+  "id": "liquid-glass",
+  "name": "液态玻璃",
+  "version": "1.0.0",
+  "description": "为 Echo 背景搭配液态玻璃控件，按钮和播放栏随页面滚动折射内容。",
+  "author": "hoowhoami",
+  "kind": "qml-js",
+  "entry": "entry.mjs",
+  "requires": {
+    "hostVersion": ">=0.1.15",
+    "sdkVersion": ">=1.0.0 <2.0.0",
+    "features": ["lifecycle", "appearance.themes", "appearance.liquidGlass"]
+  },
+  "capabilities": ["theme"],
+  "contexts": ["main"],
+  "tags": ["主题", "静态", "液态玻璃"]
+}

@@ -75,6 +75,33 @@ async function publications(t, thirdPartyCode = 'export function activate() {}')
   return { root, sourceRepo, entries, responses, requests, fetcher };
 }
 
+test('only the exact official first release may lack a previous asset during publication', async (t) => {
+  const { root, entries, sourceRepo, responses, fetcher } = await publications(t);
+  const entry = parseEntry(entries[1], sourceRepo);
+  const initial = JSON.parse(responses.get(entry.manifestUrl));
+  delete initial.distribution;
+  responses.set(entry.manifestUrl, JSON.stringify(initial));
+  await mkdir(path.join(root, entry.path));
+  await writeFile(path.join(root, entry.path, 'manifest.json'), JSON.stringify(initial));
+  await writeFile(
+    path.join(root, 'echo-plugin.build.json'),
+    JSON.stringify({ repository: sourceRepo, plugins: [entry.path] }),
+  );
+  const options = { scope: 'official', fetcher };
+  await assert.rejects(checkPublished(root, options), /Invalid plugin distribution/);
+  await assert.rejects(
+    checkPublished(root, { ...options, firstReleases: { [entry.id]: '1.0.1' } }),
+    /Invalid plugin distribution/,
+  );
+  options.firstReleases = { [entry.id]: initial.version };
+  assert.deepEqual(
+    (await checkPublished(root, options)).map((item) => item.id),
+    ['explicit-official'],
+  );
+  responses.set(entry.manifestUrl, JSON.stringify({ ...initial, description: 'stale' }));
+  await assert.rejects(checkPublished(root, options), /Invalid plugin distribution/);
+});
+
 test('official publications never fetch a third-party package with rejected runtime syntax', async (t) => {
   const fixture = await publications(t, 'export function activate() { return value?.name; }');
   const { root, requests, fetcher } = fixture;

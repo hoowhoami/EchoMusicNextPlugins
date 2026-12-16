@@ -62,6 +62,8 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 
 `publish-manifest` 从实际包提取清单并计算哈希，原子写入指定 manifest；省略 `--out` 输出 JSON。上述命令不上传或推送。后续版本只需更新作者仓库的包与 manifest，官方索引不动；先确保包地址可下载，再提交新 manifest，历史版本包应保留以便已刷新客户端完成安装。
 
+新官方插件同时加入 `echo-plugin.build.json` 和 `echo-plugins.json`。首次发布时在工作流中指定插件 ID 与清单版本。工作流验证公开下载后写入 `distribution`，在此之前该条目暂不可在线安装。
+
 本仓库的 `echo-plugin.build.json` 明确本地构建集合。`prepare-index` 构建本地插件，将包与开发目录保留在 `dist/`，将含 Release 地址的候选清单写入 `dist/publications/<pluginId>.json`；源码 manifest 的版本与 `distribution` 不变，避免提前宣告尚未上传的包。它只在首次添加或定位变化时更新本地索引，并保留第三方条目。`check-index` 离线校验定位；`check-published` 联网校验每个作者 manifest、包哈希与包内完整清单。频谱继续同仓维护，第三方无需将源码迁入官方源。
 
 发布校验可通过 `check-published --scope official|third-party|all` 分开运行，默认 `all`。官方范围按作者仓库是否等于 `echo-plugin.build.json.repository`（或 `--repo`）判断，显式填写同仓 `repo` 仍属官方。`npm run check:published:official` 与 `npm run check:published:third-party` 分别提供对应入口。GitHub Actions 的 `Plugin SDK and packages` 只构建和校验官方插件并保存安装包；`Third-party plugin publications` 独立校验第三方发布，失败不影响官方打包。两个工作流都仅手动触发。

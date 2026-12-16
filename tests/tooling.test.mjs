@@ -93,7 +93,7 @@ test('resource and presentation bindings retain native return types and state', 
 test('manifest compatibility, source-only index and comparator intersections', async () => {
   assert.deepEqual(
     (await localPackages(root)).map(({ manifest }) => manifest.id),
-    ['spectrum-visualizer', 'dynamic-themes', 'webdav-backup', 'folia-lyrics-skin'],
+    ['spectrum-visualizer', 'dynamic-themes', 'liquid-glass', 'webdav-backup', 'folia-lyrics-skin'],
   );
   assert.equal(rangeContains('>=0.1.0 <1.0.0', '0.1.0'), true);
   assert.equal(rangeContains('>=1.0.0', '0.1.0'), false);
@@ -107,6 +107,17 @@ test('manifest compatibility, source-only index and comparator intersections', a
   manifest.requires.features.pop();
   manifest.entry = '../entry.mjs';
   await assert.rejects(validateManifest(manifest), /contained relative path/);
+});
+
+test('liquid glass requires the first material-capable host and only theme access', async (t) => {
+  const output = await mkdtemp(path.join(os.tmpdir(), 'echo-glass-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  const { file } = await buildPluginArchive(path.join(root, 'plugins/liquid-glass'), output);
+  const manifest = await validatePackage(file);
+  assert.equal(rangeContains(manifest.requires.hostVersion, '0.1.14'), false);
+  assert.equal(rangeContains(manifest.requires.hostVersion, '0.1.15'), true);
+  assert.ok(manifest.requires.features.includes('appearance.liquidGlass'));
+  assert.deepEqual(manifest.capabilities, ['theme']);
 });
 
 test('echomod is a deterministic validated container and corrupted contents are rejected', async (t) => {

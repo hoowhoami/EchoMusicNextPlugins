@@ -1,6 +1,7 @@
 import path from 'node:path';
 import os from 'node:os';
-import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
+import { readFile, writeFile, mkdtemp, rm, realpath } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 export function repository(text) {
@@ -216,7 +217,10 @@ export async function downloadPublication(url, limit, fetcher = fetch) {
   }
   throw new Error('Too many publication redirects');
 }
-export async function checkPublished(root, { sourceRepo, fetcher = fetch, scope = 'all' } = {}) {
+export async function checkPublished(
+  root,
+  { sourceRepo, fetcher = fetch, scope = 'all', firstReleases = {} } = {},
+) {
   if (!['all', 'official', 'third-party'].includes(scope))
     throw new Error('Invalid publication scope; expected all, official or third-party');
   const index = await readIndex(root, sourceRepo);
@@ -234,12 +238,33 @@ export async function checkPublished(root, { sourceRepo, fetcher = fetch, scope 
     const manifests = [];
     for (const entry of selected) {
       try {
-        const resolved = parsePublication(
-          JSON.parse(
-            (await downloadPublication(entry.manifestUrl, 256 * 1024, fetcher)).toString('utf8'),
-          ),
-          entry,
+        const authored = JSON.parse(
+          (await downloadPublication(entry.manifestUrl, 256 * 1024, fetcher)).toString('utf8'),
         );
+        // The first release has no previous asset to fetch. Only accept the
+        // exact official source selected for publication by this workflow.
+        if (
+          scope === 'official' &&
+          Object.hasOwn(firstReleases, entry.id) &&
+          authored?.id === entry.id &&
+          !Object.hasOwn(authored, 'distribution') &&
+          authored.version === firstReleases[entry.id]
+        ) {
+          const { localPackages } = await import('./packages.mjs');
+          const local = (await localPackages(root)).find((item) => item.manifest.id === entry.id);
+          if (
+            local &&
+            path.resolve(await realpath(root), entry.path) === local.source &&
+            isDeepStrictEqual(
+              authored,
+              JSON.parse(await readFile(path.join(local.source, 'manifest.json'), 'utf8')),
+            )
+          ) {
+            console.info(`First release pending: ${entry.id} ${authored.version}`);
+            continue;
+          }
+        }
+        const resolved = parsePublication(authored, entry);
         const manifest = await validateManifest(resolved.manifest);
         const bytes = await downloadPublication(resolved.artifactUrl, 128 * 1024 * 1024, fetcher);
         if (createHash('sha256').update(bytes).digest('hex') !== resolved.sha256)

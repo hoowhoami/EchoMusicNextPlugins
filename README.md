@@ -35,6 +35,7 @@ prepare:source 将本地包和候选发布清单写入 dist/，只更新索引�
 - [已实现SDK](docs/sdk.md)：真实API、能力和限制。
 - [双仓库契约](docs/repository-contract.md)：宿主导出、SDK检查和版本维护。
 - [频谱可视化](plugins/spectrum-visualizer/README.md)：真实播放器 PCM、五种模式、播放栏/Mini/歌词页与持久设置。
+- [液态玻璃](plugins/liquid-glass/README.md) 沿用 Echo 背景的静态主题，支持浅色和深色模式。
 - [动态主题](plugins/dynamic-themes/README.md)：五款整窗主题、实时光效与分层动画，可单独构建安装包。
 - [WebDAV 备份](plugins/webdav-backup/README.md)：将应用设置、插件和插件数据保存到自己的 WebDAV 存储，接入主程序备份与恢复。
 

@@ -2,6 +2,37 @@
 
 主题和皮肤是候选贡献，注册后进入宿主原有主题中心或换肤抽屉，不自动选中。声明`theme`或`lyricsPage` capability，以及实际使用的`appearance.themes`、`ui.lyricsPage`、`appearance.snapshot`、`appearance.fonts`、`playback.context`、`windows.floating` features。版本仍为1.0.0。
 
+## 宿主液态玻璃材质
+
+[液态玻璃插件](../plugins/liquid-glass/src/entry.ts) 只注册静态主题并声明材质。省略背景和调色板时沿用 Echo 的配色。省略预览图时，宿主根据明暗变体的材质绘制缩略图。
+
+使用这项材质的插件在清单中设置 `requires.hostVersion` 为 `>=0.1.15`，并声明 `theme` capability 和 `appearance.themes`、`appearance.liquidGlass` features。下例注册静态主题，用户可以在「个性主题 → 主题 → 静态」预览和选用。动态背景主题也可使用同一材质。
+
+```ts
+const crystal = ctx.theme.registerTheme({
+  id: 'crystal',
+  title: '水晶玻璃',
+  type: 'default',
+  material: {
+    style: 'liquidGlass',
+    refraction: 0.75,
+    dispersion: 0.12,
+    blur: 8,
+    highlight: 0.8,
+    elasticity: 0.6,
+  },
+  light: { background: { kind: 'color', color: '#dceef9' } },
+  dark: { background: { kind: 'color', color: '#14243a' }, material: { highlight: 0.5 } },
+});
+if (!crystal) throw new Error(ctx.theme.errorMessage);
+```
+
+`material` 为公共配置，`light.material`、`dark.material` 和 `resolve()` 返回的材质按字段覆盖，临时外观覆盖最后应用。`style` 可选 `standard` 或 `liquidGlass`。折射、色散、高光、弹性取 0 到 1，玻璃的 `blur` 为 0 到 16，`thickness` 为 0 到 64 逻辑像素。省略厚度、模糊和高光时使用控件自身的默认值。宿主保留减少动效、软件回退和弹出层毛玻璃偏好。
+
+宿主绘制共享按钮、播放栏和可用区域的滚动折射，主题不获得页面像素，无需 `graphics` 或 `backdropRead`。插件在自绘挂载中自行读取背景时，仍按 [GPU 纹理来源](gpu-texture-sources.md) 申请授权。
+
+## 注册与配置
+
 ```ts
 export function activate(ctx) {
   const theme = ctx.theme.registerTheme({

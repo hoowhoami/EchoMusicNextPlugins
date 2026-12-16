@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|sharing|dialogs] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|sharing|dialogs|graphics] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -82,7 +82,7 @@ try {
   else if (command === 'prepare-index') console.info(await prepareIndex(root));
   else if (command === 'check-published')
     console.info(
-      `Verified ${(await checkPublished(root, { sourceRepo: values.repo, scope: values.scope })).length} published packages (${values.scope ?? 'all'})`,
+      `Verified ${(await checkPublished(root, { sourceRepo: values.repo, scope: values.scope, firstReleases: JSON.parse(process.env.PLUGIN_RELEASE_VERSIONS || '{}') })).length} published packages (${values.scope ?? 'all'})`,
     );
   else if (command === 'check-index')
     console.info(
@@ -112,8 +112,12 @@ try {
     }
     if (!destinations.length)
       throw new Error('Host acceptance requires at least one actual package');
-    for (const destination of destinations)
-      validateHostPlatform(await validatePackage(destination), contract);
+    const packages = new Map();
+    for (const destination of destinations) {
+      const manifest = await validatePackage(destination);
+      validateHostPlatform(manifest, contract);
+      packages.set(manifest.id, destination);
+    }
     const logDirectory = path.join(root, 'build/host-smoke-logs');
     await mkdir(logDirectory, { recursive: true });
     const execute = promisify(execFile);
@@ -133,9 +137,8 @@ try {
     );
     console.info(stdout + stderr);
     if (values['runtime-test']) {
-      const spectrum = destinations.find((destination) =>
-        path.basename(destination).startsWith('spectrum-visualizer-'),
-      );
+      const glass = packages.get('liquid-glass');
+      const spectrum = packages.get('spectrum-visualizer');
       if (
         values.suite &&
         ![
@@ -147,9 +150,23 @@ try {
           'climax',
           'sharing',
           'dialogs',
+          'graphics',
         ].includes(values.suite)
       )
         throw new Error('Unknown host test suite');
+      const graphicsTests = [
+        'graphicsValidationOwnershipAndAccount',
+        'graphicsMultipleTargetsMipRenderingAndLifetime',
+        'graphicsIndirectGpuArgumentsAndRetirement',
+        'graphicsTextureArraysTransfersAndLifetime',
+        'graphicsCubeVolumeSlicesAndRecovery',
+        'graphicsSharedResourcesScopesDevicesAndRecovery',
+        'graphicsQtTextureSourcesLifecycle',
+        'graphicsBackdropTexture',
+        'graphicsLiquidGlass',
+        'graphicsNativeGlyphAtlasLifecycle',
+        'graphicsMultipleStreamsInstancesAndReflection',
+      ];
       const favoriteTests = [
         'favoriteProviderPageAndPlayerbarStaySynchronized',
         'favoriteProviderErrorsCancellationAndNamespaces',
@@ -215,10 +232,13 @@ try {
       ];
       const result = await execute(
         path.resolve(values['runtime-test']),
-        ['startup', 'favorites', 'websocket', 'climax', 'sharing', 'dialogs'].includes(values.suite)
+        ['startup', 'favorites', 'websocket', 'climax', 'sharing', 'dialogs', 'graphics'].includes(
+          values.suite,
+        )
           ? {
               startup: ['processLaunchFlagAcrossPluginScopes'],
               favorites: favoriteTests,
+              graphics: graphicsTests,
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
               sharing: [
@@ -242,22 +262,14 @@ try {
               'pluginCardStateChangesPreserveDelegateAndScroll',
               'pluginCardPresentationStates',
               ...compositionTests,
+              ...(glass ? ['builtLiquidGlassThemePackage'] : []),
               ...(spectrum
                 ? ['builtAuthorPackageCommands', 'builtAuthorPackageSettingsPaletteAndMaterial']
                 : []),
               ...(values.suite === 'ui'
                 ? []
                 : [
-                    'graphicsValidationOwnershipAndAccount',
-                    'graphicsMultipleTargetsMipRenderingAndLifetime',
-                    'graphicsIndirectGpuArgumentsAndRetirement',
-                    'graphicsTextureArraysTransfersAndLifetime',
-                    'graphicsCubeVolumeSlicesAndRecovery',
-                    'graphicsSharedResourcesScopesDevicesAndRecovery',
-                    'graphicsQtTextureSourcesLifecycle',
-                    'graphicsBackdropTexture',
-                    'graphicsNativeGlyphAtlasLifecycle',
-                    'graphicsMultipleStreamsInstancesAndReflection',
+                    ...graphicsTests,
                     'appearancePreviewCatalogAndFloatingIsolation',
                     'appearanceMaterialsAndRouteLifecycle',
                     'floatingWindowsNativeStateAuthorizationAndObservation',
@@ -308,6 +320,7 @@ try {
           env: {
             ...process.env,
             QT_QPA_PLATFORM: process.env.QT_QPA_PLATFORM || 'offscreen',
+            ...(glass ? { ECHO_GLASS_THEME_PACKAGE: glass } : {}),
             ...(spectrum ? { ECHO_AUTHOR_PLUGIN_PACKAGE: spectrum } : {}),
           },
           timeout: values.suite === 'ui' ? 180000 : 300000,

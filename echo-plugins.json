@@ -35,6 +35,10 @@
       "path": "plugins/dynamic-themes"
     },
     {
+      "id": "liquid-glass",
+      "path": "plugins/liquid-glass"
+    },
+    {
       "id": "webdav-backup",
       "path": "plugins/webdav-backup"
     },

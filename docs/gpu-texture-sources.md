@@ -50,11 +50,44 @@ GlyphRun 仍负责字体回退、连字、原生指标、准备和绘制。组�
 
 ## 局部背景纹理
 
-主窗口内由 `ui.parts.mount` 或 `ui.parts.contribute` 创建的组件可以声明 `graphics.backdropTexture` feature 和 `graphics`、`backdropRead` 两项 capability。先在插件入口按需申请授权。用户可随时撤销。背景可能包含个人信息，授权前请说明用途。只读限制保护的是宿主原纹理，插件可以另行渲染和读取自己的输出。
+主窗口内由 `ui.parts.mount` 或 `ui.parts.contribute` 创建的组件按用途声明 `graphics.liquidGlass`（内置材质）或 `graphics.backdropTexture`（自定义采样），并声明 `graphics`、`backdropRead` 两项 capability。先在插件入口按需申请授权。用户可随时撤销。背景可能包含个人信息，授权前请说明用途。只读限制保护的是宿主原纹理，插件可以另行渲染和读取自己的输出。
 
 ```ts
 await awaitOperation(ctx.permissions.request('backdropRead', '在搜索浮层中根据背景绘制折射'));
 ```
+
+### 内置液态玻璃
+
+`LiquidGlass` 随宿主提供，插件不需要打包着色器。把它放在图标或文字下方，让原控件继续处理点击与焦点。它自行获取所在区域的背景，无需再放一个 `BackdropTexture`。宿主可在「个性主题 → 主题 → 静态」选用「液态玻璃」。只需让宿主绘制玻璃按钮的主题可直接声明[共享材质](appearance.md)，无需读取背景。「弹出层毛玻璃」保留原有独立开关。两者均不会授权插件或切换插件的独立组件。
+
+```qml
+import QtQuick
+import EchoMusic.PluginSdk
+
+Item {
+    id: view
+    required property EchoPluginContext plugin
+    required property EchoUiPartRef part
+
+    LiquidGlass {
+        anchors.fill: parent
+        graphics: view.plugin.graphics
+        radius: 24
+        thickness: 18
+        refraction: 0.65
+        dispersion: 0.12
+        blur: 8
+        highlight: 0.8
+        interactive: true
+    }
+}
+```
+
+示例使用默认值。`radius` 为逻辑像素，最大为短边的一半。`thickness` 控制边缘折射宽度，最大为 64 逻辑像素且不超过短边的一半。`refraction`、`dispersion`、`highlight` 分别控制折射、色散和反光，取值 0–1。`blur` 控制采样扩散强度，取值 0–16。`interactive` 在允许动效时让高光跟随指针，不接管点击。`tint` 默认使用 18% 的主题浮层色。
+
+只读 `ready` 表示已获得背景并启用了着色器。没有授权、资源不足或后端不支持时显示 `fallbackColor`（默认主题浮层色），恢复后自动切回。组件不会自行弹出授权请求。下面的采样范围、预算和释放条件也适用于内置材质。
+
+### 自定义采样
 
 在挂载组件内用 `BackdropTexture` 的位置和尺寸指定采样矩形。下面的 `source` 是 Qt Quick 默认片段着色器使用的采样器名。自定义着色器可按自己的法线和 UV 偏移采样。
 

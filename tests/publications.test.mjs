@@ -8,14 +8,20 @@ import {
   publicationEntry,
   parsePublication,
   parseEntry,
+  readIndex,
   releaseLocation,
 } from '../packages/tools/index.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-test('local publication metadata uses immutable Releases or a matching pending Git migration snapshot', async () => {
+test('local packages have an official locator and published metadata matches its release', async () => {
+  const index = await readIndex(root);
   for (const { source } of await localPackages(root)) {
     const manifest = JSON.parse(await readFile(path.join(source, 'manifest.json'), 'utf8'));
+    const entry = index.plugins.find((item) => item.id === manifest.id);
+    assert.equal(entry?.repository, index.sourceRepository);
+    assert.equal(path.resolve(root, entry.path), source);
+    if (!Object.hasOwn(manifest, 'distribution')) continue; // First release pending.
     const artifact = manifest.distribution.artifact;
     parsePublication(
       manifest,
