@@ -92,6 +92,32 @@ Item {
 
 `EchoPluginPlaybackControls`、`EchoPluginProgress`和`EchoPluginLyricsView`直接接受typed page，复用共享控件、原生歌词绘制及宿主时间源。封面可直接用`EchoCover`绑定`page.player.coverUrl`。不把PlaybackService、可写模型或裸Window交给作者。
 
+## 动态专辑封面
+
+在 manifest 的 `requires.features` 中追加 `playback.dynamicCover`。播放页皮肤将宿主注入的 `page` 传给组件，布局和圆角由皮肤决定。
+
+```qml
+import QtQuick
+import EchoMusic.PluginSdk
+
+Item {
+    id: skin
+    required property EchoPluginViewContext page
+
+    EchoPluginDynamicCover {
+        anchors.fill: parent
+        view: skin.page
+        radius: 16
+    }
+}
+```
+
+组件自动显示当前歌曲的静态封面。开启「动态专辑封面」和动效并播放时，宿主尝试无声循环播放视频，首帧可用后 `ready` 为真。无视频、加载中、备用地址耗尽或暂停时仍显示静态封面。无需自行轮询、创建 MediaPlayer 或申请 `kugouApi`、`mediaRead`、`hostSettings`。组件没有视频地址或播放器控制接口。
+
+同一首歌的多个可见视图共享宿主查询和缓存，各自按需解码。隐藏组件、最小化窗口、切歌和退出皮肤时释放相应资源。暂时移出布局的组件请设 `visible: false` 或卸载。该组件跟随普通封面的动态开关，全屏封面背景沿用独立设置。
+
+如需单独查询业务数据，声明 `kugou.api` 和 `kugouApi` 后直接调用 `plugin.kugou.request('albumDynamicCover', { albumAudioId: track.songId, albumId: track.albumId })`，其中 `track` 来自 `page.player.snapshot.track`。没有可用视频时操作成功，结果为 `null`。不要把临时地址写入设置或日志。业务能力无需使用 `permissions.request`。
+
 ## 页面与弹出层配色
 
 插件正文需要按实际承载区域选择配色。自定义壁纸的页面文字可能为白色，而弹出层仍为浅色；`Theme.dark` 不能用于判断每个区域应使用黑字还是白字。不要将页面文字色与浮层卡片底色混用，也不要固定正文为黑色或白色。

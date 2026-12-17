@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|management|lyrics|sharing|dialogs|graphics] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|dynamic-cover|management|lyrics|sharing|dialogs|graphics] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -148,6 +148,7 @@ try {
           'favorites',
           'websocket',
           'climax',
+          'dynamic-cover',
           'management',
           'lyrics',
           'sharing',
@@ -156,6 +157,10 @@ try {
         ].includes(values.suite)
       )
         throw new Error('Unknown host test suite');
+      const dynamicCoverTests = [
+        'pluginDynamicCoverPresentation',
+        'pluginOptionalBusinessResponses',
+      ];
       const managementTests = [
         'installedPluginDirectoryAndControl',
         'installedPluginAuthorizationAndLifetime',
@@ -244,6 +249,7 @@ try {
           'favorites',
           'websocket',
           'climax',
+          'dynamic-cover',
           'management',
           'lyrics',
           'sharing',
@@ -256,6 +262,7 @@ try {
               graphics: graphicsTests,
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
+              'dynamic-cover': dynamicCoverTests,
               management: managementTests,
               lyrics: [
                 'lyricControlsAndProgressSnapping',
@@ -290,6 +297,7 @@ try {
               ...(values.suite === 'ui'
                 ? []
                 : [
+                    ...dynamicCoverTests,
                     ...managementTests,
                     ...graphicsTests,
                     'appearancePreviewCatalogAndFloatingIsolation',

@@ -778,6 +778,13 @@ declare module 'echo:plugin-sdk' {
     readonly presented: boolean;
     readonly presentedChanged: QtSignal;
   }
+  /** EchoMusic.PluginSdk QML component. Requires playback.dynamicCover.
+   * Shows the current poster until a silent video frame is available. */
+  export interface EchoPluginDynamicCover extends QtQuickItem {
+    view: EchoPluginViewContext;
+    radius: number;
+    readonly ready: boolean;
+  }
   export interface EchoPluginViewContext {
     readonly active: boolean;
     readonly surface: string;
