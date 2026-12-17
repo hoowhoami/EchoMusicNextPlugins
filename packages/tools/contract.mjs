@@ -63,6 +63,7 @@ const nativeScriptDefinitions = new Set([
   'FavoriteProviderDefinition',
   'BackupProviderDefinition',
   'LyricResolverDefinition',
+  'LyricCandidateProviderDefinition',
   'TaskDefinition',
   'TaskPatch',
   'SidebarDefinition',

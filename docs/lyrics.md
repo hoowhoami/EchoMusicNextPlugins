@@ -1,8 +1,58 @@
 # 歌词解析与写入
 
-声明 `lyrics` capability，并按使用的接口声明 `lyrics.resolvers`、`lyrics.write` feature。SDK 保持 1.0.0。
+声明 `lyrics` capability，并按使用的接口声明 `lyrics.candidates`、`lyrics.resolvers`、`lyrics.write` feature。SDK 保持 1.0.0。
 
 `ctx.lyrics`共享宿主的歌词、预览、偏移和文字转换链路；播放页、Mini、桌面歌词和皮肤读取同一模型。
+
+## 在「选择歌词」中提供多个版本
+
+在 main 激活上下文调用 `ctx.lyrics.registerCandidateProvider`。只提供候选时声明 `lyrics` capability 和 `lyrics.candidates` feature 即可。读取本地目录再加 `localFiles` capability 和 `files.dialogs`、`files.references`、`files.io`。先在用户点击「选择歌词目录」时调用 `ctx.files.requestDirectory({ purpose: '匹配本地歌词', access: 'read', persist: true })`，把返回的 `directory.file` 保存到插件私有存储。取消选择时保留原设置。授权撤销或失效后由用户重新选择。
+
+下面的例子将在线曲目匹配到所选目录中的「歌手 - 歌名.lrc」和「歌手 - 歌名.yrc」。注册时传入已授权目录的文件引用。更换目录后用同一个提供方 ID 重新注册。
+
+```ts
+import {
+  awaitOperation,
+  type EchoPluginContext,
+  type FileReference,
+  type LyricResolverContext,
+} from 'echo:plugin-sdk';
+
+export function registerLocalLyrics(ctx: EchoPluginContext, directory: FileReference) {
+  const stem = ({ track }: LyricResolverContext) => track.artist + ' - ' + track.title;
+  return ctx.lyrics.registerCandidateProvider('local', {
+    source: '本地歌词',
+    automatic: false,
+    async list(context) {
+      if (!context.track.artist || !context.track.title) return [];
+      const op = ctx.files.listFiles(directory, { kind: 'file', depth: 0, limit: 5000 });
+      context.request.track(op);
+      const { entries } = await awaitOperation(op);
+      const rows = [];
+      for (const id of ['lrc', 'yrc']) {
+        const title = stem(context) + '.' + id;
+        if (entries.some((file) => file.name === title))
+          rows.push({ id, title, wordTimed: id === 'yrc' });
+      }
+      return rows;
+    },
+    async load(context) {
+      const id = context.candidateId;
+      if (id !== 'lrc' && id !== 'yrc') return null;
+      const op = ctx.files.readText({ ...directory, path: stem(context) + '.' + id });
+      context.request.track(op);
+      const { text, truncated } = await awaitOperation(op);
+      return truncated ? null : { format: id, content: text };
+    },
+  });
+}
+```
+
+- `source` 是列表中的来源名，最长 128 个字符。每个版本需要稳定的 `id` 和显示用的 `title`，可选 `wordTimed`、`scrollable`。同一曲目、同一提供方下 ID 必须唯一，可用 1–128 个英文字母、数字、下划线、点或短横线。标题非空，最长 256 个字符。示例每种格式只对应一个文件。多目录或多版本请使用稳定的文件标识，避免用数组下标、临时地址或授权凭据作为 ID。
+- 打开列表和重新匹配时并行查询各提供方，按 `order` 升序、插件 ID 和注册 ID 排序，保持每个数组的顺序。每个提供方最多 64 项，合并最多 256 项。无结果返回空数组。不要返回正文或重复 ID，否则该批候选会被丢弃。示例仅搜索目录首层，超过单次列表上限时需要自行索引。
+- 默认仅展示。选中时才调用 `load` 读取对应版本，结果为下文的歌词文档或 `null`。预览不会改变播放中的歌词。应用后，宿主按曲目、插件、提供方和版本 ID 记住选择。重播重新列出该提供方的版本并按 ID 加载。选中的文件消失后保留选择，用户可重新选择或恢复智能推荐。
+- 若希望自动匹配，设置 `automatic: true`。此时首项与原有解析器按优先级参与自动匹配。首项加载失败会继续尝试其他来源。已有手动选择优先。只提供一份自动歌词可以继续使用 `registerResolver`。
+- `list` 和 `load` 各有 2500 ms 的回调时限，`context.track` 提供歌曲 ID、专辑 ID、Hash、歌名、歌手、专辑和时长等信息。用 `request.track` 关联文件或网络操作，关闭列表、切歌、切账号及撤销注册时宿主会取消对应任务。注册返回的句柄可以 `dispose()`。
 
 ## 提供来源
 

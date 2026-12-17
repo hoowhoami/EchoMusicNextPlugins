@@ -1234,6 +1234,26 @@ declare module 'echo:plugin-sdk' {
     ) =>
       LyricDocument | null | undefined | false | Promise<LyricDocument | null | undefined | false>;
   }
+  /** Stable within this provider and track. Keep file references private. */
+  export interface LyricCandidate {
+    readonly id: string;
+    readonly title: string;
+    readonly wordTimed?: boolean;
+    readonly scrollable?: boolean;
+    readonly content?: never;
+  }
+  export interface LyricCandidateProviderDefinition {
+    source: string;
+    order?: number;
+    /** Defaults to false. When enabled the first row participates in automatic resolution. */
+    automatic?: boolean;
+    list: (
+      context: LyricResolverContext,
+    ) => readonly LyricCandidate[] | Promise<readonly LyricCandidate[]>;
+    load: (
+      context: LyricResolverContext & { readonly candidateId: string },
+    ) => LyricDocument | null | Promise<LyricDocument | null>;
+  }
   export interface LyricSourceSnapshot extends LyricsSnapshot {
     readonly sourceId: string;
     readonly source: string;
@@ -1259,6 +1279,11 @@ declare module 'echo:plugin-sdk' {
     registerResolver(
       id: string,
       definition: LyricResolverDefinition,
+    ): EchoPluginRegistration | null;
+    /** Requires lyrics.candidates. Registers in the main activation scope. */
+    registerCandidateProvider(
+      id: string,
+      definition: LyricCandidateProviderDefinition,
     ): EchoPluginRegistration | null;
     /** Within a document, lines and nested values are shared read-only data.
      * Copy before transforming; document changes publish a new lines array. */

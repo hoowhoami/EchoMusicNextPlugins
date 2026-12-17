@@ -266,6 +266,7 @@ try {
               management: managementTests,
               lyrics: [
                 'lyricControlsAndProgressSnapping',
+                'lyricCandidateProvidersAndLocalFiles',
                 'lyricRomanizationSnapshotsUseBaseTiming',
                 'lyricSnapshotsShareDocumentsAcrossLineChanges',
               ],
@@ -308,6 +309,7 @@ try {
                     'playbackClockNativeSamplesAndPluginLifetime',
                     'playbackClimaxReadModelAndEvents',
                     'currentMediaReadAuthorizationLimitsAndCancellation',
+                    'lyricCandidateProvidersAndLocalFiles',
                     'lyricRomanizationSnapshotsUseBaseTiming',
                     'lyricSnapshotsShareDocumentsAcrossLineChanges',
                     'temporaryAppearancePriorityLiveBaseAndRevocation',

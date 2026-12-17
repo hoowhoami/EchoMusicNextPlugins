@@ -182,6 +182,7 @@
     "files.media",
     "net.downloads",
     "lyrics.resolvers",
+    "lyrics.candidates",
     "lyrics.write",
     "playback.audioSource",
     "playback.favorites",
@@ -2731,6 +2732,12 @@
           "parameters": [],
           "returnType": "void",
           "signal": true
+        },
+        {
+          "name": "registerCandidateProvider",
+          "parameters": ["QString", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
         },
         {
           "name": "registerResolver",
