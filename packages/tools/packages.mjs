@@ -42,6 +42,16 @@ export async function validateManifest(manifest, contract) {
   relativePath(manifest.entry);
   if ((manifest.windows ?? []).length && !manifest.capabilities.includes('windows'))
     throw new Error('Window declarations require windows capability');
+  if (
+    manifest.capabilities.includes('pluginsControl') &&
+    !manifest.capabilities.includes('pluginsRead')
+  )
+    throw new Error('pluginsControl requires pluginsRead');
+  if (
+    manifest.capabilities.includes('pluginsRead') &&
+    !manifest.requires.features.includes('plugins.management')
+  )
+    throw new Error('pluginsRead requires plugins.management');
   const windowIds = new Set();
   for (const window of manifest.windows ?? []) {
     relativePath(window.component);

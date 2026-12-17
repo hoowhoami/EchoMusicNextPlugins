@@ -130,7 +130,9 @@
     "appIcons",
     "clipboardRead",
     "backdropRead",
-    "sharing"
+    "sharing",
+    "pluginsRead",
+    "pluginsControl"
   ],
   "contexts": ["main"],
   "features": [
@@ -227,6 +229,7 @@
     "plugins.services",
     "plugins.catalog",
     "plugins.commands",
+    "plugins.management",
     "audio.spectrum",
     "audio.spectrum.frames",
     "ui.surfaces",
@@ -1684,6 +1687,12 @@
         },
         {
           "constant": true,
+          "name": "pluginManagement",
+          "type": "EchoMusic::EchoPluginManagement*",
+          "writable": false
+        },
+        {
+          "constant": true,
           "name": "plugins",
           "type": "EchoMusic::EchoPluginRegistry*",
           "writable": false
@@ -2791,6 +2800,30 @@
           "writable": false
         }
       ]
+    },
+    "EchoPluginManagement": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "list",
+          "parameters": [],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "observe",
+          "parameters": ["QString", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "setEnabled",
+          "parameters": ["QString", "QVariant"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        }
+      ],
+      "properties": []
     },
     "EchoPluginMediaLease": {
       "enums": [],

@@ -131,6 +131,36 @@ declare module 'echo:plugin-sdk' {
     title?: string;
     description?: string;
   }
+  export interface InstalledPlugin {
+    readonly installationId: string;
+    readonly id: string;
+    readonly name: string;
+    readonly version: string;
+    /** Saved preference, independent of the current runtime state. */
+    readonly enabled: boolean;
+    readonly state:
+      | 'Discovered'
+      | 'Disabled'
+      | 'Activating'
+      | 'Active'
+      | 'Deactivating'
+      | 'Failed'
+      | 'Invalid'
+      | 'Incompatible'
+      | 'Blocked';
+    /** Target eligibility. A write also checks authorization and dependency conflicts. */
+    readonly canToggle: boolean;
+    readonly reason: '' | 'SelfTarget' | 'Incompatible' | 'SafeMode' | 'Busy' | 'CallerDependency';
+  }
+  export interface EchoPluginManagement {
+    list(): EchoPluginOperation<readonly InstalledPlugin[]>;
+    observe(
+      id: string,
+      callback: (plugins: readonly InstalledPlugin[]) => void,
+    ): EchoPluginOperation<EchoPluginRegistration>;
+    /** Requires granted pluginsRead. Success confirms persistence. Observe activation separately. */
+    setEnabled(installationId: string, enabled: boolean): EchoPluginOperation<InstalledPlugin>;
+  }
   export interface EchoPluginRegistry {
     readonly snapshot: PluginDirectorySnapshot;
     readonly availabilityChanged: QtSignal;
@@ -787,6 +817,8 @@ declare module 'echo:plugin-sdk' {
     | 'backdropRead'
     | 'sharing'
     | 'navigation'
+    | 'pluginsRead'
+    | 'pluginsControl'
     | 'hostSettings'
     | 'cover'
     | 'appearance'
@@ -6249,6 +6281,7 @@ declare module 'echo:plugin-sdk' {
     readonly files: EchoPluginFiles;
     readonly downloads: EchoPluginDownloads;
     readonly plugins: EchoPluginRegistry;
+    readonly pluginManagement: EchoPluginManagement;
     readonly font: QtFont;
     readonly accent: QtColor;
     readonly dark: boolean;
