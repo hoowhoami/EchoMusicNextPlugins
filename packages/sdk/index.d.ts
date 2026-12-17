@@ -2193,6 +2193,8 @@ declare module 'echo:plugin-sdk' {
    */
   export interface LiquidGlass extends QtQuickItem {
     graphics: EchoPluginGraphics | null;
+    /** One capsule behind the whole group. Overrides radius and pointer tracking. */
+    buttonGroup: boolean;
     radius: number;
     thickness: number;
     refraction: number;
