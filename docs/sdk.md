@@ -251,3 +251,58 @@ Item {
 弹窗正文与内部共享控件显式使用 `Theme.floating`；`showDialog` 不会自动重写正文的 `Theme.text` 或控件的默认 `colors`。外框毛玻璃跟随宿主“弹出层毛玻璃”设置。页面/弹窗共用正文的配色传参示例及材质边界见[页面与弹出层配色](appearance.md#页面与弹出层配色)。
 
 `clipboard.write(text)` 只写系统文本剪贴板，允许空文本，最多1MiB UTF-8，不读剪贴板、不依赖焦点；账号/停用取消尚未执行的写入。API存在性可通过 `kugou.authSnapshot`、`ui.dialogs`、`clipboard.write` feature声明，SDK版本仍为1.0.0。
+
+## Windows 精确式触控板
+
+在 manifest 的 `capabilities` 中加入 `nativeTouchpad`，在 `requires.features` 中加入 `input.touchpad`。宿主直接从 Windows Raw Input 读取 HID 触点，保留斜向移动的两个分量。macOS、Linux、普通鼠标和不支持原始输入的设备请保留 Qt 滚轮与捏合操作。
+
+### 双指平移和缩放
+
+只在需要操作的区域可见、指针位于该区域时订阅。以下函数使用触控板宽高的比例换算画布位移，比例可按画布调整。返回的函数用于退出区域或卸载时释放订阅。
+
+```ts
+import type { EchoPluginContext } from 'echo:plugin-sdk';
+
+function attachPad(
+  ctx: EchoPluginContext,
+  view: {
+    nativeGesture: boolean;
+    moveBy(dx: number, dy: number): void;
+    zoomByFactor(scale: number): void;
+  },
+) {
+  const pad = ctx.input.touchpad;
+  const lease = pad.getStatus().available
+    ? pad.subscribeGesture(
+        (g) => {
+          view.nativeGesture = g.phase === 'begin' || g.phase === 'update';
+          if (g.phase === 'update') {
+            view.moveBy(g.dx * 1000, g.dy * 650);
+            view.zoomByFactor(g.scale);
+          }
+        },
+        {
+          onError() {
+            view.nativeGesture = false;
+          },
+        },
+      )
+    : null;
+  return () => {
+    lease?.dispose();
+    view.nativeGesture = false;
+  };
+}
+```
+
+- `begin` 建立两个可信按下触点的基准。每次 `update` 的 `dx/dy` 是相对上一帧的中心点位移，分别以触控板宽、高为 1，向右、向下为正。`scale` 是两指间距与上帧的比值，有物理尺寸时按实际宽高计算。平移和缩放可同时发生，宿主不合成惯性。
+- 抬指为 `end`，换指、第三指、置信度丢失或输入中断为 `cancel`。非更新帧的位移为 0，缩放为 1。插件应在两种结束状态清除手势，并在取消时放弃惯性。
+- 订阅不会吞掉 Qt 事件。处理原生手势期间，用示例中的 `nativeGesture` 跳过同一手势产生的滚轮与捏合回调。无有效手势时沿用原交互。
+
+### 原始触点和生命周期
+
+`subscribe(frame => { … }, { onError })` 提供按扫描合并的 `contacts` 数组，每个触点包含 `id, x, y, tip, confident`。按 ID 跨帧跟踪，ID 可以是 0。坐标分别归一化到 0..1，`tip` 表示按下，`confident` 表示可信，设备提供有效尺寸时另有 `widthMm/heightMm`。没有按下的触点时结束本次输入。
+
+`getStatus()` 返回权限声明 `declared`、平台支持 `supported`、设备存在 `devicePresent`、当前能否订阅 `available`、共享服务读取状态 `reading` 和原因 `reason`。读取状态不代表当前窗口正在收帧。两种订阅均返回可 `dispose()` 的租约。未声明能力、平台或设备不可用时返回 `null`，通过 `onError(message)` 报告。激活期间的订阅在激活提交时生效。已订阅后设备断开会中断本次手势并报告错误，重新连接后可继续使用现有租约。
+
+只向插件所属的焦点窗口投递。手势中失焦、隐藏、切换账号或停用时，原始订阅补空数组，手势订阅收到 `cancel`。切换账号、停用会回收租约。手动释放后没有后续回调，调用方应自行清除交互状态。最后一个使用者退出后，宿主注销输入并释放设备描述数据。

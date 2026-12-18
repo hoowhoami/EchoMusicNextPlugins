@@ -71,6 +71,7 @@ const nativeScriptDefinitions = new Set([
   'LyricEffectDefinition',
   'LyricsSnapshot',
   'LyricSourceSnapshot',
+  'TouchpadSubscriptionOptions',
 ]);
 let declaredTypes = new Map();
 function compatibleType(qtType, type, depth = 0) {

@@ -132,7 +132,8 @@
     "backdropRead",
     "sharing",
     "pluginsRead",
-    "pluginsControl"
+    "pluginsControl",
+    "nativeTouchpad"
   ],
   "contexts": ["main"],
   "features": [
@@ -272,6 +273,7 @@
     "ui.dialogs",
     "ui.dialogs.height",
     "ui.dialogs.loading",
+    "input.touchpad",
     "clipboard.write",
     "clipboard.writeImageCapture",
     "clipboard.read",
@@ -281,7 +283,7 @@
     "sharing.operations",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.15",
+  "hostVersion": "0.1.16",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
@@ -1593,6 +1595,12 @@
         },
         {
           "constant": true,
+          "name": "input",
+          "type": "EchoMusic::EchoPluginInput*",
+          "writable": false
+        },
+        {
+          "constant": true,
           "name": "clipboard",
           "type": "EchoMusic::EchoPluginClipboard*",
           "writable": false
@@ -2550,6 +2558,18 @@
           "constant": false,
           "name": "containsDrag",
           "type": "bool",
+          "writable": false
+        }
+      ]
+    },
+    "EchoPluginInput": {
+      "enums": [],
+      "methods": [],
+      "properties": [
+        {
+          "constant": true,
+          "name": "touchpad",
+          "type": "EchoMusic::EchoPluginTouchpad*",
           "writable": false
         }
       ]
@@ -4464,6 +4484,42 @@
           "name": "dismiss",
           "parameters": ["QString"],
           "returnType": "void",
+          "signal": false
+        }
+      ],
+      "properties": []
+    },
+    "EchoPluginTouchpad": {
+      "enums": [],
+      "methods": [
+        {
+          "name": "getStatus",
+          "parameters": [],
+          "returnType": "QVariantMap",
+          "signal": false
+        },
+        {
+          "name": "subscribe",
+          "parameters": ["QJSValue", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
+        },
+        {
+          "name": "subscribe",
+          "parameters": ["QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
+        },
+        {
+          "name": "subscribeGesture",
+          "parameters": ["QJSValue", "QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
+          "signal": false
+        },
+        {
+          "name": "subscribeGesture",
+          "parameters": ["QJSValue"],
+          "returnType": "EchoMusic::EchoPluginRegistration*",
           "signal": false
         }
       ],

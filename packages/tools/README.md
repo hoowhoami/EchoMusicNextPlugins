@@ -44,3 +44,5 @@ GPU 着色器可在 plugin.config.json 的 shaders 中声明 source/output/targe
 `test-host --suite climax` 保留真实宿主契约和实际包启动检查，并定向执行高潮标记共源投影、异步到达、时长变化及会话/停用回归。
 
 `test-host --suite favorites` 保留真实宿主契约/包启动检查，定向执行自定义曲目收藏的生产底栏、页内状态同步与取消回归；完整 SDK 验收仍使用默认 `all`。
+
+`test-host --suite touchpad` 校验真实宿主契约与插件包启动，离屏验证触控板分包、双指平移缩放、照片墙输入和插件订阅生命周期。使用注入的触点，Windows 设备兼容性需单独实测。

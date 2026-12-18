@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|dynamic-cover|management|lyrics|sharing|dialogs|graphics] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|dynamic-cover|management|lyrics|sharing|dialogs|graphics|touchpad] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -154,9 +154,16 @@ try {
           'sharing',
           'dialogs',
           'graphics',
+          'touchpad',
         ].includes(values.suite)
       )
         throw new Error('Unknown host test suite');
+      const touchpadTests = [
+        'nativeTouchpadAccessAndPlatformStatus',
+        'touchpadHybridFramesAndGestures',
+        'touchpadSubscriptionsAndRetirement',
+        'photoWallNativeTouchpad',
+      ];
       const dynamicCoverTests = [
         'pluginDynamicCoverPresentation',
         'pluginOptionalBusinessResponses',
@@ -255,11 +262,13 @@ try {
           'sharing',
           'dialogs',
           'graphics',
+          'touchpad',
         ].includes(values.suite)
           ? {
               startup: ['processLaunchFlagAcrossPluginScopes'],
               favorites: favoriteTests,
               graphics: graphicsTests,
+              touchpad: touchpadTests,
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
               'dynamic-cover': dynamicCoverTests,
@@ -298,6 +307,7 @@ try {
               ...(values.suite === 'ui'
                 ? []
                 : [
+                    ...touchpadTests,
                     ...dynamicCoverTests,
                     ...managementTests,
                     ...graphicsTests,
