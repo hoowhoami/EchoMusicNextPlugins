@@ -52,6 +52,7 @@ export function activate(ctx) {
     component: 'Page.qml',
     titlebar: 'none',
     tools: 'none',
+    keepsHostBackground: true,
     defaults: { spacing: 24 },
     settingsComponent: 'SkinSettings.qml',
   });
@@ -60,6 +61,12 @@ export function activate(ctx) {
 ```
 
 两个候选各有独立配置。`useTheme(id)`、`useSkin(id)`可显式应用本插件的局部ID或目录key，`openThemes/openSkins`打开实际宿主入口。完整皮肤可以替换整个播放页，不强制宿主封面、布局或底部播放栏；titlebar/tools分别选择host或none。Mini属于当前主题的独立呈现，不跟随播放页皮肤切换，也不维护另一份主题或播放器。
+
+### 保留播放页背景
+
+上例的 `keepsHostBackground: true` 让宿主在皮肤下方继续绘制用户选择的播放页背景。把 `Page.qml` 根项设为 `Item` 或透明的 `Rectangle`，移除原先铺满页面的底色。换曲淡化、背景律动、暂停冻结、透明度和毛玻璃都沿用内置播放页。播放页开合时背景和皮肤同步淡入淡出。跟随播放页的动态歌词壁纸也使用这个选项，按各屏的帧率运行。
+
+这个布尔值按皮肤在 `registerSkin` 里声明。省略或传 `false` 时，皮肤加载成功后自行绘制背景。需要宿主背景时，在清单的 `requires.features` 中加入 `ui.lyricsPage.hostBackground`，旧宿主就能提示缺少能力。保留原有的 `lyricsPage` 权限和 `ui.lyricsPage` 功能声明。无需读取背景纹理、导入宿主内部组件或移动宿主对象。
 
 ## QML契约
 

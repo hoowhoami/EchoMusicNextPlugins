@@ -538,6 +538,9 @@ declare module 'echo:plugin-sdk' {
     component: string;
     titlebar?: 'host' | 'none';
     tools?: 'host' | 'none';
+    /** Keep the host background behind transparent skin content. Defaults to false.
+     * Declare ui.lyricsPage.hostBackground when the skin depends on it. */
+    keepsHostBackground?: boolean;
     settingsComponent?: string;
     defaults?: Record<string, JsonValue>;
     validate?: (values: Record<string, JsonValue>) => boolean | { errors?: string[] };

@@ -28,7 +28,7 @@ echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope
 echo-plugin check-index [--root <repository>]
 echo-plugin check-sdk [--host <executable>]
 echo-plugin sdk-sync --host <executable>
-echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|dynamic-cover|management|lyrics|sharing|dialogs|graphics|touchpad] [--root <repository>]`;
+echo-plugin test-host [package.echomod] --host <executable> [--runtime-test <executable>] [--suite all|ui|startup|favorites|websocket|climax|dynamic-cover|appearance|management|lyrics|sharing|dialogs|graphics|touchpad] [--root <repository>]`;
 
 try {
   const { positionals, values } = parseArgs({
@@ -149,6 +149,7 @@ try {
           'websocket',
           'climax',
           'dynamic-cover',
+          'appearance',
           'management',
           'lyrics',
           'sharing',
@@ -202,6 +203,12 @@ try {
         'localWebSocketUpgradeBinaryPingAndLimits',
         'localWebSocketConfiguredLimits',
       ];
+      const appearanceTests = [
+        'appearanceProductionThemeSkinAndMini',
+        'appearanceSkinHostBackground',
+        'appearanceWallpaperHostBackground',
+        'appearanceNativeFallbackRetirement',
+      ];
       const compositionTests = [
         'pluginClipboardReadsSubscriptionsAndRevocation',
         'pluginSharingResolversHandlersAndCancellation',
@@ -246,7 +253,7 @@ try {
         'uiPartMountsReplaceAndRetire',
         'uiPartsProductionPlaybackAndMini',
         'uiPartInstanceStylesAndLeasesStayBounded',
-        'appearanceProductionThemeSkinAndMini',
+        ...appearanceTests,
         'appearanceMaterialsAndRouteLifecycle',
       ];
       const result = await execute(
@@ -257,6 +264,7 @@ try {
           'websocket',
           'climax',
           'dynamic-cover',
+          'appearance',
           'management',
           'lyrics',
           'sharing',
@@ -272,6 +280,7 @@ try {
               websocket: websocketTests,
               climax: ['playbackClimaxReadModelAndEvents'],
               'dynamic-cover': dynamicCoverTests,
+              appearance: appearanceTests,
               management: managementTests,
               lyrics: [
                 'lyricControlsAndProgressSnapping',

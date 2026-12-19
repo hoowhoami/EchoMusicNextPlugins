@@ -143,6 +143,7 @@ function appearanceAuthoring(ctx: EchoPluginContext) {
     component: 'Page.qml',
     titlebar: 'none',
     tools: 'none',
+    keepsHostBackground: true,
   });
   ctx.player.on('current', 'play', (state) => state.track.id, true);
   ctx.player.control('quality', { value: 'hi_res' });
@@ -156,6 +157,13 @@ function appearanceAuthoring(ctx: EchoPluginContext) {
   ctx.windows.window.setFlags(0);
   // @ts-expect-error full skins must provide real package QML
   ctx.ui.lyricsPage.registerSkin({ id: 'bad', title: 'Missing content' });
+  ctx.ui.lyricsPage.registerSkin({
+    id: 'bad-flag',
+    title: 'Bad',
+    component: 'Page.qml',
+    // @ts-expect-error host background requires a boolean
+    keepsHostBackground: 'true',
+  });
   // @ts-expect-error typed visual fields exclude CSS strings and geometry
   ctx.theme.registerTheme({ id: 'bad', title: 'Bad', dark: { palette: { width: '100px' } } });
 }
