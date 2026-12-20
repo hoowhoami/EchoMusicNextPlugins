@@ -39,6 +39,65 @@ async function useHost() {
     }),
   );
   controls.dispose();
+  const spacing = await awaitOperation(c.settings.read('lyrics.cover'));
+  await awaitOperation(
+    c.settings.update('lyrics.simple', { lineSpacingScale: spacing.lineSpacingScale }),
+  );
+  const spacingWatch = await awaitOperation(
+    c.settings.observe('spacing', 'lyrics.portrait', (values) => {
+      const gap: number = values.secondarySpacingScale;
+      void gap;
+    }),
+  );
+  spacingWatch.dispose();
+  // @ts-expect-error spacing values are numeric multipliers
+  c.settings.update('lyrics.cover', { secondarySpacingScale: '75%' });
+  const full = await awaitOperation(
+    c.settings.update('lyrics.fullCover', {
+      fontScale: 1.2,
+      fontWeight: 700,
+      lineSpacingScale: 0.8,
+      secondarySpacingScale: 1.1,
+    }),
+  );
+  c.settings.update('lyrics.ktv', { fontWeight: full.fontWeight });
+  c.settings.update('lyrics.photoWall', { fontScale: full.fontScale });
+  const colors = await awaitOperation(
+    c.settings.update('lyrics.fullCover', {
+      textColor: '#66ccff',
+      useCoverColor: false,
+      secondaryTextColor: '',
+      secondaryUseCoverColor: true,
+      enableSpring: false,
+      enableScale: true,
+      highRefreshRate: true,
+      wordFadeWidth: 0.3,
+    }),
+  );
+  c.settings.update('lyrics.photoWall', {
+    enableBlur: colors.enableBlur,
+    alignPosition: colors.alignPosition,
+  });
+  c.settings.observe('colors', 'lyrics.simple', (v) => {
+    c.settings.update('lyrics.portrait', {
+      unplayedTextColor: v.unplayedTextColor,
+      hidePassedLines: v.hidePassedLines,
+    });
+  });
+  const duet = await awaitOperation(c.settings.read('lyrics.ktv'));
+  c.settings.update('lyrics.ktv', { wordFadeWidth: duet.wordFadeWidth, highRefreshRate: true });
+  // @ts-expect-error KTV has no scrolling list
+  c.settings.update('lyrics.ktv', { enableSpring: true });
+  // @ts-expect-error KTV has no scroll anchor
+  void duet.alignPosition;
+  // @ts-expect-error a color is a string
+  c.settings.update('lyrics.cover', { secondaryTextColor: 123 });
+  // @ts-expect-error skin weights use multiples of 100
+  c.settings.update('lyrics.fullCover', { fontWeight: 550 });
+  // @ts-expect-error unknown skins do not expose native typography
+  c.settings.read('lyrics.custom');
+  // @ts-expect-error spacing snapshots are readonly
+  spacing.lineSpacingScale = 2;
   c.settings.update('lyrics', { fontScale: 1.2 });
   // @ts-expect-error the switch is owned by the host
   c.settings.update('lyrics', { snapToLyric: true });

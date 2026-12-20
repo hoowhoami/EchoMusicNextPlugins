@@ -1,6 +1,6 @@
 # 宿主导航、设置、工具栏与封面
 
-manifest 的 `requires.features` 可声明 `ui.navigation`、`settings.host`、`settings.network`、`ui.actions`、`cover.themed`、`ui.cover`。导航、设置读写/订阅、全局封面回退分别需要 `navigation`、`hostSettings`、`cover` capability；首次调用请求用户授权，可在插件管理的授权入口撤销。授权绑定安装及包内容。普通工具栏贡献沿用已有 UI 注册协议。
+manifest 的 `requires.features` 可声明 `ui.navigation`、`settings.host`、`settings.lyricSpacing`、`settings.lyricTypography`、`settings.lyricStyle`、`settings.network`、`ui.actions`、`cover.themed`、`ui.cover`。导航、设置读写/订阅、全局封面回退分别需要 `navigation`、`hostSettings`、`cover` capability；首次调用请求用户授权，可在插件管理的授权入口撤销。授权绑定安装及包内容。普通工具栏贡献沿用已有 UI 注册协议。
 
 ## 页面导航
 
@@ -23,7 +23,7 @@ await awaitOperation(ctx.ui.navigation.history('back'));
 
 ## 宿主偏好
 
-`ctx.settings.catalog()` 返回可用域、字段类型、枚举与数值范围。`read(domain)` 读取当前值，`update(domain, patch)` 经整份参数校验后调用原设置所有者并返回实际保存值。支持 playback、shell、appearance、lyrics、mini、desktop 和 network；缺失的所有者不会假成功。SDK 为每个域提供独立类型。
+`ctx.settings.catalog()` 返回可用域、字段类型、枚举与数值范围。`read(domain)` 读取当前值，`update(domain, patch)` 经整份参数校验后调用原设置所有者并返回实际保存值。支持 playback、shell、appearance、lyrics、各皮肤的歌词排版、mini、desktop 和 network；缺失的所有者不会假成功。SDK 为每个域提供独立类型。
 
 ```ts
 const prefs = await awaitOperation(ctx.settings.read('playback'));
@@ -38,6 +38,63 @@ watch.dispose();
 ```
 
 订阅在提交后发送当前快照，之后合并同一轮变化，仅在该域实际值变化时回调。撤权、账号变化及停用撤销订阅，取消尚未执行的写入。已完成的设置写入作为用户偏好持久保留。账号凭证、任意 QSettings 路径、协议接受状态和任意本地文件路径不属于此接口。背景资源仍使用主题/文件授权 API。
+
+### 按皮肤调整歌词排版
+
+在 `requires.features` 声明 `settings.host` 和 `settings.lyricStyle`，在 `capabilities` 声明 `hostSettings`。读取、更新和订阅时明确指定设置域。编辑未选中的皮肤不会切换播放页。
+
+| 设置域             | 播放页皮肤                             |
+| ------------------ | -------------------------------------- |
+| `lyrics.cover`     | 封面歌词                               |
+| `lyrics.fullCover` | 全屏封面，包括窄窗或无大图时的方图布局 |
+| `lyrics.simple`    | 简洁歌词（皮肤 ID 为 `lyric`）         |
+| `lyrics.portrait`  | 写真                                   |
+| `lyrics.photoWall` | 照片墙的聚焦卡片                       |
+| `lyrics.ktv`       | KTV                                    |
+
+| 字段                                                               | 范围              | 默认值                           |
+| ------------------------------------------------------------------ | ----------------- | -------------------------------- |
+| `fontScale` 字号倍数                                               | 0.7–1.4           | 1                                |
+| `fontWeight` 字重                                                  | 100–900，步长 100 | 写真 700，其他 900               |
+| `lineSpacingScale` 句间距倍数                                      | 0.5–2             | 1                                |
+| `secondarySpacingScale` 原文与译文或音译的间距倍数                 | 0–2               | 1                                |
+| `textColor` / `useCoverColor` 已播字色与跟随封面                   | 颜色字符串 / 布尔 | 空串 / false                     |
+| `unplayedTextColor` / `unplayedUseCoverColor` 未播字色与跟随封面   | 颜色字符串 / 布尔 | 空串 / false                     |
+| `secondaryTextColor` / `secondaryUseCoverColor` 副行字色与跟随封面 | 颜色字符串 / 布尔 | 空串 / false                     |
+| `highRefreshRate` 高刷新率动画                                     | 布尔              | false                            |
+| `wordFadeWidth` 逐字渐变宽度                                       | 0.05–1            | KTV 0.05，其他 0.5               |
+| `alignPosition` 歌词位置                                           | 0–1               | 写真 0.55，照片墙 0.46，其他 0.5 |
+| `hidePassedLines` 隐藏已播放                                       | 布尔              | false                            |
+| `enableSpring`、`enableBlur`、`enableScale` 弹簧、模糊、缩放       | 布尔              | true                             |
+
+KTV 双行交替显示，不提供歌词位置、隐藏已播放、弹簧、模糊和缩放字段。可通过 `ctx.settings.catalog()` 获取各域的字段。
+
+颜色按已播、未播、副行分别解析。自选颜色时传入 `#RRGGBB` 并关闭对应的跟随开关。跟随封面时把颜色设为空串并开启开关。空串且关闭开关时沿用全局颜色，全局也未指定时使用该皮肤默认值。读取和订阅返回保存的偏好，封面取色随歌曲变化。
+
+间距按各皮肤的默认值缩放，不改变句内换行。KTV 调整当前歌词与下一句预告的距离，预告位置固定。更新只写入指定字段，超出范围或包含未知字段时拒绝整次更新。跟随播放页的壁纸使用相同设置。
+
+```ts
+const cover = await awaitOperation(ctx.settings.read('lyrics.cover'));
+const watch = await awaitOperation(
+  ctx.settings.observe('typography', 'lyrics.fullCover', (values) => {
+    console.info(values.textColor, values.enableSpring, values.lineSpacingScale);
+  }),
+);
+await awaitOperation(
+  ctx.settings.update('lyrics.fullCover', {
+    textColor: '#66ccff',
+    useCoverColor: false,
+    enableSpring: false,
+    fontScale: cover.fontScale,
+    fontWeight: 700,
+    lineSpacingScale: 1.2,
+    secondarySpacingScale: 0.8,
+  }),
+);
+watch.dispose();
+```
+
+原有 `lyrics` 域的字号、字重、动效和皮肤字色对应普通封面，`playedColor`、`unplayedColor` 等全局颜色字段保持原语义。旧特性 `settings.lyricSpacing` 仅保证封面、简洁和写真的间距字段可用。仅需六款皮肤排版时可声明 `settings.lyricTypography`。颜色与动画需声明 `settings.lyricStyle`。
 
 ### 歌词开关与自绘进度条
 

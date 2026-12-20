@@ -2839,6 +2839,48 @@ declare module 'echo:plugin-sdk' {
     miniLyricFont: string;
     taskbarLyricFont: string;
   }
+  /** Original spacing domains provided by settings.lyricSpacing. */
+  export type HostLyricSpacingDomain = 'lyrics.cover' | 'lyrics.simple' | 'lyrics.portrait';
+  export interface HostLyricSpacingSettings {
+    /** Space between lyric blocks relative to the skin default. Range 0.5–2, default 1. */
+    lineSpacingScale: number;
+    /** Gap before translations or romanization. Range 0–2, default 1. */
+    secondarySpacingScale: number;
+  }
+  /** settings.lyricTypography. Each built-in playback skin has its own settings. */
+  export type HostLyricTypographyDomain =
+    HostLyricSpacingDomain | 'lyrics.fullCover' | 'lyrics.photoWall' | 'lyrics.ktv';
+  export interface HostLyricTypographySettings extends HostLyricSpacingSettings {
+    /** Font size multiplier. Range 0.7–1.4, default 1. */
+    fontScale: number;
+    /** Portrait defaults to 700, all other native skins to 900. */
+    fontWeight: 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
+  }
+  /** settings.lyricStyle. Empty ink and a false cover flag inherit global settings. */
+  export type HostLyricStyleDomain = HostLyricTypographyDomain;
+  export interface HostLyricStyleSettings extends HostLyricTypographySettings {
+    textColor: string;
+    useCoverColor: boolean;
+    unplayedTextColor: string;
+    unplayedUseCoverColor: boolean;
+    secondaryTextColor: string;
+    secondaryUseCoverColor: boolean;
+    highRefreshRate: boolean;
+    /** 0.05–1 em. KTV defaults to 0.05, other skins to 0.5. */
+    wordFadeWidth: number;
+  }
+  export interface HostScrollingLyricSettings extends HostLyricStyleSettings {
+    /** Position of the active line within the viewport, from 0 to 1. */
+    alignPosition: number;
+    hidePassedLines: boolean;
+    enableSpring: boolean;
+    enableBlur: boolean;
+    enableScale: boolean;
+  }
+  export type HostLyricStyleFor<D extends HostLyricStyleDomain> = D extends 'lyrics.ktv'
+    ? HostLyricStyleSettings
+    : HostScrollingLyricSettings;
+  /** Legacy text and animation fields address the ordinary cover. Global ink remains shared. */
   export interface HostLyricSettings {
     /** settings.lyricControls. Snap pointer seeks to the start of a lyric. */
     readonly snapToLyric: boolean;
@@ -2854,7 +2896,9 @@ declare module 'echo:plugin-sdk' {
     dynamicAlbumCover: boolean;
     textColor: string;
     useCoverColor: boolean;
+    /** Ordinary cover only, shared with lyrics.cover. */
     fontScale: number;
+    /** Ordinary cover only, shared with lyrics.cover. */
     fontWeight: number;
     backgroundBlur: boolean;
     backgroundRhythm: boolean;
@@ -2927,6 +2971,9 @@ declare module 'echo:plugin-sdk' {
     read(domain: 'playback'): EchoPluginOperation<Readonly<HostPlaybackSettings>>;
     read(domain: 'shell'): EchoPluginOperation<Readonly<HostShellSettings>>;
     read(domain: 'appearance'): EchoPluginOperation<Readonly<HostAppearanceSettings>>;
+    read<D extends HostLyricStyleDomain>(
+      domain: D,
+    ): EchoPluginOperation<Readonly<HostLyricStyleFor<D>>>;
     read(domain: 'lyrics'): EchoPluginOperation<Readonly<HostLyricSettings>>;
     read(domain: 'mini'): EchoPluginOperation<Readonly<HostMiniSettings>>;
     read(domain: 'desktop'): EchoPluginOperation<Readonly<HostDesktopSettings>>;
@@ -2946,6 +2993,10 @@ declare module 'echo:plugin-sdk' {
       domain: 'appearance',
       patch: Partial<HostAppearanceSettings>,
     ): EchoPluginOperation<Readonly<HostAppearanceSettings>>;
+    update<D extends HostLyricStyleDomain>(
+      domain: D,
+      patch: Partial<HostLyricStyleFor<D>>,
+    ): EchoPluginOperation<Readonly<HostLyricStyleFor<D>>>;
     update(
       domain: 'lyrics',
       patch: Partial<Omit<HostLyricSettings, 'snapToLyric' | 'playerBarLyrics'>> & {
@@ -2980,6 +3031,11 @@ declare module 'echo:plugin-sdk' {
       id: string,
       domain: 'appearance',
       callback: (values: Readonly<HostAppearanceSettings>) => void,
+    ): EchoPluginOperation<EchoPluginRegistration>;
+    observe<D extends HostLyricStyleDomain>(
+      id: string,
+      domain: D,
+      callback: (values: Readonly<HostLyricStyleFor<D>>) => void,
     ): EchoPluginOperation<EchoPluginRegistration>;
     observe(
       id: string,

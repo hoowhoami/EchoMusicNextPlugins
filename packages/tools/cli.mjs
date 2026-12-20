@@ -284,6 +284,7 @@ try {
               management: managementTests,
               lyrics: [
                 'lyricControlsAndProgressSnapping',
+                'lyricSpacingPerSkin',
                 'lyricCandidateProvidersAndLocalFiles',
                 'lyricRomanizationSnapshotsUseBaseTiming',
                 'lyricSnapshotsShareDocumentsAcrossLineChanges',
@@ -350,6 +351,7 @@ try {
                     'hostNavigationRoutesHistoryCancellationAndAccount',
                     'hostSettingsPersistenceSubscriptionsAndRevocation',
                     'lyricControlsAndProgressSnapping',
+                    'lyricSpacingPerSkin',
                     'hostActionsDynamicAsyncAndLifecycle',
                     'hostActionsProductionHoverBadgeAndBusy',
                     'hostCoverFallbackPriorityErrorsThemeAndRetirement',
