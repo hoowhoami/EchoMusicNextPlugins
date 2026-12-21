@@ -56,7 +56,7 @@ Item {
     readonly property real heldOutgoingTimeSeconds: presentationTimeSeconds
     readonly property var outgoingAppearance: appearance
     readonly property real shownTimeSeconds: presentationTimeSeconds
-    readonly property string geometrySeed: Identity.geometrySeed(player.snapshot.track, settings.mode)
+    readonly property string geometrySeed: Identity.geometrySeed(player.currentTrack, settings.mode)
     readonly property string backgroundSeed: geometrySeed
     readonly property url shownCoverUrl: player.coverUrl
     readonly property var shownCoverColors: coverColors

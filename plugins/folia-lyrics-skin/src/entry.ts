@@ -31,19 +31,22 @@ export function activate(ctx: EchoPluginContext): void {
   const updateRandom = () => {
     if (disposed || !ctx.active || !configuration.active || configuration.busy) return;
     const values = configuration.values;
-    const next = selector.observe(songIdentity(ctx.player.snapshot.track), {
+    const next = selector.observe(songIdentity(ctx.player.currentTrack), {
       mode: String(values.mode),
       randomVisualizerModePerSong: values.randomVisualizerModePerSong === true,
       // Native QVariantList is a Qt sequence rather than an ECMAScript Array.
-      randomVisualizerModes: JSON.parse(JSON.stringify(values.randomVisualizerModes)),
+      randomVisualizerModes:
+        values.randomVisualizerModePerSong === true
+          ? JSON.parse(JSON.stringify(values.randomVisualizerModes))
+          : [],
     });
     if (next) configuration.patch({ mode: next });
   };
   configuration.changed.connect(updateRandom);
   configuration.busyChanged.connect(updateRandom);
   ctx.activeChanged.connect(updateRandom);
+  ctx.player.currentTrackChanged.connect(updateRandom);
   if (
-    !ctx.onPlayerChanged('folia.random.perSong', updateRandom) ||
     !ctx.registerCommand('folia.random.reroll', () => {
       if (!configuration.active || configuration.busy)
         throw new Error('样式设置正在保存，请稍后再试');
@@ -56,6 +59,7 @@ export function activate(ctx: EchoPluginContext): void {
     }) ||
     !ctx.onDispose(() => {
       disposed = true;
+      ctx.player.currentTrackChanged.disconnect(updateRandom);
       configuration.changed.disconnect(updateRandom);
       configuration.busyChanged.disconnect(updateRandom);
       ctx.activeChanged.disconnect(updateRandom);

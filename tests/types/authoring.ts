@@ -10,6 +10,23 @@ export function activate(ctx: EchoPluginContext): Promise<void> {
 }
 
 function checkReadonlyContract(ctx: EchoPluginContext): void {
+  // @ts-expect-error Subscribe to a player property or a named event.
+  ctx.onPlayerChanged('old', () => {});
+  // @ts-expect-error Broad player notifications have been removed.
+  ctx.player.changed.connect(() => {});
+  // @ts-expect-error Select the required change groups.
+  ctx.ui.parts.observe('old', {}, () => {});
+  ctx.ui.parts.observeChanges(
+    'scroll',
+    { role: 'scroll.container' },
+    ['scrollPosition', 'scrollAtBottom'],
+    ({ part }) => {
+      const end: boolean = part.scrollAtBottom;
+      const top: number = part.scrollPosition;
+      // @ts-expect-error Part references only expose property-specific signals.
+      part.changed.connect(() => {});
+    },
+  );
   const fromLogin: boolean = ctx.autoStarted;
   // @ts-expect-error Only the host determines how the process started.
   ctx.autoStarted = !fromLogin;
@@ -108,11 +125,16 @@ function publicUiAuthoring(context: UiContext) {
   );
   rule?.update({ foreground: context.accent });
   rule?.setPriority(10);
-  const observation = context.ui.parts.observe('mini', { surface: 'mini' }, (event) => {
-    if (event.type === 'added' && event.part.replaceable)
-      context.ui.parts.mount('mini-decoration', event.part, 'foreground', 'MiniDecoration.qml');
-    if (event.type === 'removed') event.part.valid satisfies boolean;
-  });
+  const observation = context.ui.parts.observeChanges(
+    'mini',
+    { surface: 'mini' },
+    ['event'],
+    (event) => {
+      if (event.type === 'added' && event.part.replaceable)
+        context.ui.parts.mount('mini-decoration', event.part, 'foreground', 'MiniDecoration.qml');
+      if (event.type === 'removed') event.part.valid satisfies boolean;
+    },
+  );
   observation?.dispose();
   // @ts-expect-error geometry is a read-only Qt value
   context.ui.parts.query({ role: 'song.row' })!.geometry.width = 10;

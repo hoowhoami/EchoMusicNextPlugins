@@ -26,9 +26,6 @@ Item {
         function onClockChanged(): void {
             root.publish();
         }
-        function onChanged(): void {
-            root.publish();
-        }
     }
     FrameAnimation {
         running: root.live && !root.frozen && root.continuous && root.player.playing

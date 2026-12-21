@@ -6,6 +6,14 @@ import type {
 } from 'echo:plugin-sdk';
 
 export function installUi(context: EchoPluginContext, part: EchoUiPartRef) {
+  const width: number = part.localSize.width;
+  part.localSizeChanged.connect(() => console.log(width, part.localSize.height));
+  context.player.currentTrackChanged.connect(() => console.log(context.player.currentTrack.hash));
+  context.ui.parts.observeChanges('rows', { role: 'song.row' }, ['modelContext'], ({ part }) => {
+    console.log(part.modelContext.values.song);
+  });
+  // @ts-expect-error Change groups must be recognized by the host.
+  context.ui.parts.observeChanges('bad', {}, ['position'], () => {});
   const definition: UiContributionDefinition = {
     operation: 'insert',
     component: 'Actions.qml',

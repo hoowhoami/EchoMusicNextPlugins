@@ -85,7 +85,7 @@ export async function publishPackages(
   await mkdir(output, { recursive: true });
   const temporary = await mkdtemp(path.join(root, 'build/release-publication-'));
   const items = new Map();
-  const manifests = new Map();
+  const metadata = new Map();
   async function candidate(file) {
     const publication = await publicationEntry(file, { artifact: 'temporary.echomod' });
     const location = releaseLocation(config.repository, publication);
@@ -135,7 +135,7 @@ export async function publishPackages(
             legacy.includes(artifact)
           ) {
             previous = await publicationEntry(path.join(root, artifact), { artifact });
-            manifests.set(
+            metadata.set(
               path.join(source.source, 'manifest.json'),
               items.get(releaseLocation(config.repository, authored).tag).publication,
             );
@@ -175,7 +175,14 @@ export async function publishPackages(
       )
         throw Error(`Published package ${id}-${version} differs; choose a new version`);
       const item = await candidate(built.file);
-      manifests.set(path.join(source.source, 'manifest.json'), item.publication);
+      metadata.set(path.join(source.source, 'manifest.json'), item.publication);
+      const configFile = path.join(source.source, 'plugin.config.json');
+      const build = await readJson(configFile);
+      if (Object.hasOwn(build, 'pendingRequirements')) {
+        // Commit the now-published requirements and retire the staged inputs atomically.
+        delete build.pendingRequirements;
+        metadata.set(configFile, build);
+      }
     }
     if (!items.size)
       return { changed: false, commit: expectedCommit, plugins: [], artifacts: [], migrated: 0 };
@@ -185,8 +192,8 @@ export async function publishPackages(
     for (const item of items.values()) await releases.publish(item, item.inspected);
     await checkRemote();
     const paths = [];
-    for (const [file, publication] of manifests) {
-      const body = await prettier.format(JSON.stringify(publication), {
+    for (const [file, value] of metadata) {
+      const body = await prettier.format(JSON.stringify(value), {
         ...(await prettier.resolveConfig(file)),
         parser: 'json',
       });

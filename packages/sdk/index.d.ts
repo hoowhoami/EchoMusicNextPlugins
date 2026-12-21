@@ -793,7 +793,8 @@ declare module 'echo:plugin-sdk' {
     readonly surface: string;
     readonly player: EchoPluginPlayer;
     readonly snapshot: PlaybackSnapshot;
-    readonly changed: QtSignal;
+    readonly activeChanged: QtSignal;
+    readonly snapshotChanged: QtSignal;
     readonly aboutToClose: QtSignal;
     closeSkinSettings(): EchoPluginOperation;
     command(action: PresentationCommand, arguments?: PresentationArguments): EchoPluginOperation;
@@ -1339,6 +1340,32 @@ declare module 'echo:plugin-sdk' {
     readonly track: PluginTrack;
   }
   export interface EchoPluginPlayer {
+    /** Same data as snapshot.track. Updated on source revision or track metadata changes. */
+    readonly currentTrack: PluginTrack;
+    readonly playMode: number;
+    readonly playModeChanged: QtSignal;
+    readonly favorite: boolean;
+    readonly favoriteChanged: QtSignal;
+    readonly favoriteBusy: boolean;
+    readonly favoriteBusyChanged: QtSignal;
+    readonly personalFm: boolean;
+    readonly personalFmChanged: QtSignal;
+    readonly coverColor: QtColor;
+    readonly coverColorChanged: QtSignal;
+    readonly currentTrackChanged: QtSignal;
+    readonly revisionChanged: QtSignal;
+    readonly titleChanged: QtSignal;
+    readonly artistChanged: QtSignal;
+    readonly albumChanged: QtSignal;
+    readonly coverUrlChanged: QtSignal;
+    readonly loadingChanged: QtSignal;
+    readonly hasTrackChanged: QtSignal;
+    readonly errorMessageChanged: QtSignal;
+    readonly playingChanged: QtSignal;
+    readonly durationMsChanged: QtSignal;
+    readonly volumeChanged: QtSignal;
+    readonly speedChanged: QtSignal;
+
     readonly clock: PlaybackClockSnapshot;
     readonly clockChanged: QtSignal;
     readonly snapshotChanged: QtSignal;
@@ -1350,7 +1377,6 @@ declare module 'echo:plugin-sdk' {
     readonly lyricsInfo: LyricsInfo;
     readonly revision: string;
     readonly lyricChanged: QtSignal;
-    readonly eventOccurred: QtSignal<[event: string, payload: PlaybackSnapshot]>;
     lyricSnapshot(): LyricsSnapshot;
     /** Requires mediaRead authorization. Reads the resolved local/HTTP audio file.
      * Canceled on source/account/grant/scope changes; playlists/live are unsupported. */
@@ -1382,7 +1408,6 @@ declare module 'echo:plugin-sdk' {
      * start === end represents a point. No kugouApi capability is needed.
      * Observe climax.changed or player.on(..., 'climaxchange', ...). */
     readonly climax: EchoPluginReadModel;
-    readonly changed: QtSignal;
     readonly positionChanged: QtSignal;
     play(): EchoPluginOperation;
     pause(): EchoPluginOperation;
@@ -2500,6 +2525,10 @@ declare module 'echo:plugin-sdk' {
     translateX?: number;
     translateY?: number;
   }
+  export interface QtSize {
+    readonly width: number;
+    readonly height: number;
+  }
   export interface QtRect {
     readonly x: number;
     readonly y: number;
@@ -2610,7 +2639,35 @@ declare module 'echo:plugin-sdk' {
     readonly changed: QtSignal;
     configure(owner: string, surface: string, key: string): void;
   }
+  export type UiPartChange =
+    | 'scrollPosition'
+    | 'scrollAtBottom'
+    | 'state'
+    | 'visuals'
+    | 'palette'
+    | 'localSize'
+    | 'geometry'
+    | 'visible'
+    | 'structure'
+    | 'modelContext'
+    | 'event';
   export interface EchoUiPartRef {
+    /** scroll.container only. Defaults to 0 / false for other roles and invalid references. */
+    readonly scrollPosition: number;
+    readonly scrollAtBottom: boolean;
+    readonly scrollPositionChanged: QtSignal;
+    readonly scrollAtBottomChanged: QtSignal;
+    /** Logical size of the target before transforms, independent of its position. */
+    readonly localSize: QtSize;
+    readonly stateChanged: QtSignal;
+    readonly visualsChanged: QtSignal;
+    readonly paletteChanged: QtSignal;
+    readonly localSizeChanged: QtSignal;
+    readonly geometryChanged: QtSignal;
+    readonly visibleChanged: QtSignal;
+    readonly structureChanged: QtSignal;
+    readonly modelContextChanged: QtSignal;
+
     readonly modelContext: UiModelContext;
     readonly address: string;
     readonly scope: string;
@@ -2649,7 +2706,6 @@ declare module 'echo:plugin-sdk' {
     readonly properties: readonly string[];
     readonly actions: readonly string[];
     readonly replaceable: boolean;
-    readonly changed: QtSignal;
     readonly invalidated: QtSignal;
     readonly eventOccurred: QtSignal<[event: string, payload: Record<string, JsonValue>]>;
     invoke(action: string, arguments?: Record<string, JsonValue>): EchoPluginOperation;
@@ -2683,6 +2739,14 @@ declare module 'echo:plugin-sdk' {
     dispose(): void;
   }
   export interface EchoPluginUiParts {
+    /** Requires ui.parts.changes. Membership events are always included. */
+    observeChanges(
+      id: string,
+      selector: UiPartSelector,
+      changes: readonly UiPartChange[],
+      callback: (event: UiPartEvent) => void,
+      immediate?: boolean,
+    ): EchoPluginRegistration | null;
     /** Requires ui.transactions. Resolves 1..256 current targets for 1..64 entries. */
     applyBatch(id: string, entries: readonly UiBatchEntry[]): EchoUiBatch | null;
     /** Scoped virtual data projection; native rows/columns retain their original indices. */
@@ -2716,12 +2780,6 @@ declare module 'echo:plugin-sdk' {
       readonly entries: readonly (UiPreflight & { readonly id: string })[];
     };
     queryAll(selector?: UiPartSelector): EchoUiPartRef[];
-    observe(
-      id: string,
-      selector: UiPartSelector,
-      callback: (event: UiPartEvent) => void,
-      immediate?: boolean,
-    ): EchoPluginRegistration | null;
     mount(
       id: string,
       part: EchoUiPartRef,
@@ -6435,7 +6493,6 @@ declare module 'echo:plugin-sdk' {
       repeat: boolean,
       callback: () => void,
     ): EchoPluginRegistration | null;
-    onPlayerChanged(id: string, callback: () => void): EchoPluginRegistration | null;
     registerCommand(
       id: string,
       callback: (

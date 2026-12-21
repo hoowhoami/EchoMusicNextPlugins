@@ -142,6 +142,7 @@ function compatibleType(qtType, type, depth = 0) {
   }
   if (['GlyphRun', 'ImageCaptureLease'].includes(native)) return text === native;
   if (native === 'QQuickItem') return text === 'QtQuickItem' || text === 'QtQuickItem | null';
+  if (native === 'QSizeF') return text === 'QtSize';
   if (native === 'QRectF') return text === 'QtRect';
   if (native === 'QVariantMap' && type && ts.isUnionTypeNode(type))
     return type.types.every((part) => compatibleType(qtType, part, depth + 1));

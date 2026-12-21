@@ -87,18 +87,18 @@ Promise adapter 同时处理已经完成和延迟完成的操作。账号会话�
 
 ## 已连接的 SDK
 
-| 服务                  | 契约                                                                                                                                                                                                                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| player                | 只读 title/artist/album/coverUrl/loading/hasTrack/errorMessage/playing/positionMs/durationMs/volume/speed；changed/positionChanged；play/pause/toggle/stop/previous/next/seek/setVolume/setSpeed/playIndex/remove/move/clear 返回操作。volume 沿用宿主的 0..150 百分比，speed 为 0.1..5。 |
-| player.queue / lyrics | 只读 QAbstractListModel 投影宿主增量通知，保留真实 roleNames；不公开原模型 mutation slots。使用 ListView 等虚拟化视图。                                                                                                                                                                   |
-| context events        | onPlayerChanged(id,callback)，停用/句柄处置断开连接；定时器 setTimer(id,intervalMs,repeat,callback)，1..86400000 ms，提交后才开始。                                                                                                                                                       |
-| context commands      | registerCommand(id,callback)、executeCommand(id,arguments)，回调结果支持 Promise；运行时也可按 installationId 执行命令。                                                                                                                                                                  |
-| ui pages              | registerPage(id,packageRelativeQml)、navigate(id,query)。页面只收到 plugin/context，使用 EchoPluginPage 或同属性契约的 Item；注册并不自动导航。卸载清理挂载项、缓存和历史，当前页恢复到可用宿主页。                                                                                       |
-| ui settings           | SDK1.0.0：registerSettings(packageRelativeQml) 返回注册租约；只读settingsComponent URL与settingsChanged。成功激活后管理页按需加载，只注入EchoPluginContext；停用清空URL并销毁组件。                                                                                                       |
-| ui actions            | registerTitlebarAction / registerPlayerbarAction(id,title,icon,callback)，真实 ShellActionModel 渲染、可使用原布局编辑；图标使用宿主已有语义图标名。                                                                                                                                      |
-| ui tasks              | createTask(id,title) 返回 EchoPluginTask；setProgress(percent,label)、complete/fail/abort/dispose，cancelRequested 信号。当前接入任务中心的单任务进度/取消/终态，旧任务明细、操作及策略覆盖仍待接入。                                                                                     |
-| io storage            | readValue/writeValue/removeValue(key)，JSON 值、key 1..512字符、单值最多1 MiB。安装私有 SQLite 串行 worker，不暴露应用 DB，不导入旧插件数据。                                                                                                                                             |
-| net request           | ctx.net.request(options)，支持HTTP(S)、自定义方法/请求头/正文、响应解码/TLS/重定向；不复用宿主账号cookie，实际reply随操作取消。见[文件、媒体与网络](files-and-network.md)。                                                                                                               |
+| 服务                  | 契约                                                                                                                                                                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| player                | 只读 title/artist/album/coverUrl/loading/hasTrack/errorMessage/playing/positionMs/durationMs/volume/speed 等属性，各自独立通知。命名事件使用 player.on。play/pause/toggle/stop/previous/next/seek/setVolume/setSpeed/playIndex/remove/move/clear 返回操作。volume 沿用宿主的 0..150 百分比，speed 为 0.1..5。 |
+| player.queue / lyrics | 只读 QAbstractListModel 投影宿主增量通知，保留真实 roleNames；不公开原模型 mutation slots。使用 ListView 等虚拟化视图。                                                                                                                                                                                       |
+| context events        | 播放状态使用 player 的属性信号或 player.on。定时器 setTimer(id,intervalMs,repeat,callback)，1..86400000 ms，提交后才开始。                                                                                                                                                                                    |
+| context commands      | registerCommand(id,callback)、executeCommand(id,arguments)，回调结果支持 Promise；运行时也可按 installationId 执行命令。                                                                                                                                                                                      |
+| ui pages              | registerPage(id,packageRelativeQml)、navigate(id,query)。页面只收到 plugin/context，使用 EchoPluginPage 或同属性契约的 Item；注册并不自动导航。卸载清理挂载项、缓存和历史，当前页恢复到可用宿主页。                                                                                                           |
+| ui settings           | SDK1.0.0：registerSettings(packageRelativeQml) 返回注册租约；只读settingsComponent URL与settingsChanged。成功激活后管理页按需加载，只注入EchoPluginContext；停用清空URL并销毁组件。                                                                                                                           |
+| ui actions            | registerTitlebarAction / registerPlayerbarAction(id,title,icon,callback)，真实 ShellActionModel 渲染、可使用原布局编辑；图标使用宿主已有语义图标名。                                                                                                                                                          |
+| ui tasks              | createTask(id,title) 返回 EchoPluginTask；setProgress(percent,label)、complete/fail/abort/dispose，cancelRequested 信号。当前接入任务中心的单任务进度/取消/终态，旧任务明细、操作及策略覆盖仍待接入。                                                                                                         |
+| io storage            | readValue/writeValue/removeValue(key)，JSON 值、key 1..512字符、单值最多1 MiB。安装私有 SQLite 串行 worker，不暴露应用 DB，不导入旧插件数据。                                                                                                                                                                 |
+| net request           | ctx.net.request(options)，支持HTTP(S)、自定义方法/请求头/正文、响应解码/TLS/重定向；不复用宿主账号cookie，实际reply随操作取消。见[文件、媒体与网络](files-and-network.md)。                                                                                                                                   |
 
 可用功能以宿主导出的 feature/capability 为准，平台验证边界见各 API 说明。
 
@@ -124,6 +124,8 @@ Promise adapter 同时处理已经完成和延迟完成的操作。账号会话�
 2026-10-19：官方频谱使用Qt Quick Shapes CurveRenderer与GPU光晕/模糊/遮罩，保留源五种模式路径与配色；不使用Canvas.Image逐帧CPU栅格。普通柱状/波形随新帧更新，中心频谱暂停后保留衰减至不可见再停掉插值时钟；公开SDK契约和版本不变。
 
 ## 公开宿主界面
+
+[按需监听插件数据](plugin-change-notifications.md)介绍 `ui.parts.changes`、`playback.currentTrack`、播放属性、列表行和滚动容器的迁移方式。
 
 `ui.parts`与`ui.styles`提供查询、观察、公开动作、真实QML挂载和分属性视觉优先级；`ui.composition`增加布局插入、包裹原生内容、替换、隐藏、移动及事务更新。声明对应features后，使用`ctx.ui.parts`和`ctx.ui.styles`；所有句柄随激活scope撤销，实例引用不会跟随虚拟委托复用。宿主基础绑定持续有效，停用恢复当前外观，不写用户主题偏好。完整接口与生命周期见[ui.parts文档](ui-parts.md)。主题中心候选、完整皮肤、Mini主题和播放/歌词/字体/浮窗SDK见[外观文档](appearance.md)。
 

@@ -251,14 +251,33 @@ async function exists(file) {
 export async function buildPackage(source, outputRoot, { version } = {}) {
   source = await realpath(source);
   const authored = await readJson(path.join(source, 'manifest.json'));
-  const manifest = await validateManifest({ ...authored, version: version ?? authored.version });
   const config = await readJson(path.join(source, 'plugin.config.json'));
   if (
     !config ||
-    Object.keys(config).some((key) => !['entry', 'assets', 'shaders', 'modules'].includes(key)) ||
+    Object.keys(config).some(
+      (key) => !['entry', 'assets', 'shaders', 'modules', 'pendingRequirements'].includes(key),
+    ) ||
     !Array.isArray(config.assets)
   )
     throw new Error('plugin.config.json requires entry, assets and optional shaders/modules');
+  // The public manifest must keep matching the downloadable version until publication.
+  if (Object.hasOwn(config, 'pendingRequirements')) {
+    const next = config.pendingRequirements;
+    if (
+      !next ||
+      typeof next !== 'object' ||
+      Array.isArray(next) ||
+      Object.keys(next).some((key) => !['hostVersion', 'additionalFeatures'].includes(key))
+    )
+      throw new Error('pendingRequirements supports hostVersion and additionalFeatures');
+    if (Object.hasOwn(next, 'hostVersion')) authored.requires.hostVersion = next.hostVersion;
+    if (Object.hasOwn(next, 'additionalFeatures')) {
+      if (!Array.isArray(next.additionalFeatures))
+        throw new Error('additionalFeatures must be an array of SDK features');
+      authored.requires.features = authored.requires.features.concat(next.additionalFeatures);
+    }
+  }
+  const manifest = await validateManifest({ ...authored, version: version ?? authored.version });
   const modules = config.modules ?? [];
   if (!Array.isArray(modules) || modules.length > 32)
     throw new Error('modules must contain at most 32 package-relative input paths');

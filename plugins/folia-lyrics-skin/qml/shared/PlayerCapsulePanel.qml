@@ -54,7 +54,7 @@ Item {
     }
     Connections {
         target: root.page ? root.page.player : null
-        function onChanged(): void {
+        function onVolumeChanged(): void {
             if (!root.dragging && root.page)
                 root.sliderVolume = Math.min(100, root.page.player.volume);
         }

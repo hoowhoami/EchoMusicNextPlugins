@@ -241,6 +241,10 @@
     "ui.surfaces",
     "ui.state",
     "ui.parts",
+    "ui.parts.changes",
+    "playback.currentTrack",
+    "playback.properties",
+    "ui.parts.scrollPosition",
     "ui.composition",
     "ui.models",
     "ui.models.context",
@@ -1430,12 +1434,6 @@
         {
           "name": "setTimer",
           "parameters": ["QString", "int", "bool", "QJSValue"],
-          "returnType": "EchoMusic::EchoPluginRegistration*",
-          "signal": false
-        },
-        {
-          "name": "onPlayerChanged",
-          "parameters": ["QString", "QJSValue"],
           "returnType": "EchoMusic::EchoPluginRegistration*",
           "signal": false
         },
@@ -3061,13 +3059,31 @@
           "signal": true
         },
         {
-          "name": "eventOccurred",
-          "parameters": ["QString", "QVariantMap"],
+          "name": "coverColorChanged",
+          "parameters": [],
           "returnType": "void",
           "signal": true
         },
         {
-          "name": "changed",
+          "name": "playModeChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "personalFmChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "favoriteChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "favoriteBusyChanged",
           "parameters": [],
           "returnType": "void",
           "signal": true
@@ -3086,6 +3102,84 @@
         },
         {
           "name": "snapshotChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "currentTrackChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "revisionChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "titleChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "artistChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "albumChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "coverUrlChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "loadingChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "hasTrackChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "errorMessageChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "playingChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "durationMsChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "volumeChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "speedChanged",
           "parameters": [],
           "returnType": "void",
           "signal": true
@@ -3232,6 +3326,12 @@
         },
         {
           "constant": false,
+          "name": "currentTrack",
+          "type": "QVariantMap",
+          "writable": false
+        },
+        {
+          "constant": false,
           "name": "snapshot",
           "type": "QVariantMap",
           "writable": false
@@ -3270,6 +3370,36 @@
           "constant": false,
           "name": "album",
           "type": "QString",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "coverColor",
+          "type": "QColor",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "playMode",
+          "type": "int",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "personalFm",
+          "type": "bool",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "favorite",
+          "type": "bool",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "favoriteBusy",
+          "type": "bool",
           "writable": false
         },
         {
@@ -4762,14 +4892,14 @@
           "signal": false
         },
         {
-          "name": "observe",
-          "parameters": ["QString", "QVariantMap", "QJSValue", "bool"],
+          "name": "observeChanges",
+          "parameters": ["QString", "QVariantMap", "QVariantList", "QJSValue", "bool"],
           "returnType": "EchoMusic::EchoPluginRegistration*",
           "signal": false
         },
         {
-          "name": "observe",
-          "parameters": ["QString", "QVariantMap", "QJSValue"],
+          "name": "observeChanges",
+          "parameters": ["QString", "QVariantMap", "QVariantList", "QJSValue"],
           "returnType": "EchoMusic::EchoPluginRegistration*",
           "signal": false
         },
@@ -4836,7 +4966,13 @@
           "signal": true
         },
         {
-          "name": "changed",
+          "name": "activeChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "snapshotChanged",
           "parameters": [],
           "returnType": "void",
           "signal": true
@@ -5651,7 +5787,61 @@
       "enums": [],
       "methods": [
         {
-          "name": "changed",
+          "name": "scrollPositionChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "scrollAtBottomChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "stateChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "modelContextChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "visualsChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "paletteChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "visibleChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "localSizeChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "geometryChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
+          "name": "structureChanged",
           "parameters": [],
           "returnType": "void",
           "signal": true
@@ -5816,8 +6006,26 @@
         },
         {
           "constant": false,
+          "name": "localSize",
+          "type": "QSizeF",
+          "writable": false
+        },
+        {
+          "constant": false,
           "name": "geometry",
           "type": "QRectF",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "scrollPosition",
+          "type": "double",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "scrollAtBottom",
+          "type": "bool",
           "writable": false
         },
         {

@@ -229,6 +229,41 @@ test('new versions use Release assets and idempotent retries never commit or rep
   assert.equal(events.filter((value) => value.method === 'POST').length, uploads);
 });
 
+test('the published host version and required features switch together after verification', async (t) => {
+  const { root, git, publish, pushed, state } = await fixture(t);
+  const current = await publish({});
+  const previous = await pushed('source/manifest.json');
+  const configPath = 'source/plugin.config.json';
+  const config = JSON.parse(await pushed(configPath));
+  const feature = 'playback.properties';
+  assert.ok(!JSON.parse(previous).requires.features.includes(feature));
+  const file = path.join(root, configPath);
+  const pendingRequirements = { hostVersion: '>=0.1.16', additionalFeatures: [feature] };
+  await writeFile(file, JSON.stringify({ ...config, pendingRequirements }));
+  await git('add', configPath);
+  await git('commit', '-m', 'stage feature');
+  await git('push', 'origin', 'main');
+  const head = await git('rev-parse', 'HEAD');
+  const versions = { 'spectrum-visualizer': '1.0.1' };
+  assert.equal(await git('rev-parse', 'HEAD^'), current.commit);
+  state.failUpload = true;
+  await assert.rejects(publish(versions, head), /HTTP 503/);
+  assert.deepEqual(await pushed('source/manifest.json'), previous);
+  assert.deepEqual(JSON.parse(await pushed(configPath)).pendingRequirements, pendingRequirements);
+  assert.equal(await git('status', '--porcelain'), '');
+  state.failUpload = false;
+  const result = await publish(versions, head);
+  const next = JSON.parse(await pushed('source/manifest.json'));
+  assert.equal(next.requires.hostVersion, pendingRequirements.hostVersion);
+  assert.deepEqual(next.requires.features, [...JSON.parse(previous).requires.features, feature]);
+  assert.deepEqual(
+    await publicationEntry(result.artifacts[0], { artifact: next.distribution.artifact }),
+    next,
+  );
+  assert.deepEqual(JSON.parse(await pushed(configPath)), config);
+  assert.equal((await publish(versions, result.commit)).changed, false);
+});
+
 test('upload failures leave manifests, tracked binaries and main intact; draft recovery reuses the same release', async (t) => {
   const { git, head, sourceFile, state, publish, records } = await fixture(t);
   const original = await readFile(sourceFile);

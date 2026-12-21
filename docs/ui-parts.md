@@ -22,7 +22,9 @@ export function activate(ctx) {
 
 EchoUiPartRef的id/revision是不可重用的实例身份。key是节点语义键，resourceKey限定委托资源；它们不等于实例身份。窗口重建、卸载、虚拟列表池化或key改变会使旧ref.valid=false；旧ref绝不会指向新歌曲。geometry为窗口scene坐标、visuals为宿主声明的基础视觉值与当前覆盖值的合并快照，未声明的字段可缺省；window是引擎内窗口身份，不是系统句柄。引用不公开宿主Item。`invoke(action,args)`仅分发actions中声明的宿主命令，并执行有效/可见/enabled检查；返回操作表示已分发，实际业务仍走宿主服务与原错误反馈。
 
-`observe(id,selector,callback,immediate=true)`返回scope租约，事件为added/changed/removed/event，包含part、event及payload。初始实例可立即排队投递，后续增量观察；同一实例的changed在一轮事件循环内合并，停用后不再投递。removed携带原ref并已失效。直接连接ref.changed/invalidated/eventOccurred时，同样应随插件或自己的组件scope断开。
+[按需监听插件数据](plugin-change-notifications.md)介绍 `ui.parts.changes`、`playback.currentTrack`、播放属性、列表行和滚动容器的迁移方式。
+
+`observeChanges(id,selector,changes,callback,immediate=true)` 返回可撤销租约。按需选择属性组或 event，空数组只关注加入和移除。实例变化合并投递，交互事件独立投递。removed 携带已失效的引用。分类信号、invalidated 和 eventOccurred 的直接连接应随组件退出断开。
 
 `mount(id,ref,position,packageRelativeQml,priority=0)`加载包内真实QML，返回active/loaded/errorMessage句柄。组件必须有Item根及typed required属性：
 
@@ -292,6 +294,6 @@ group?.cancel(); // 取消待提交更新，保留已提交组。
 group?.dispose(); // 撤销整组。
 ```
 
-快照不会自动选中新建页面；持续跟随未来实例使用 contribute/observe。账号切换、停用或作用域退休撤销整组及准备中的工作。事务覆盖界面贡献，组件自身发起的业务命令仍遵循对应 API 的取消与权限契约。
+快照不会自动选中新建页面；持续跟随未来实例使用 contribute/observeChanges。账号切换、停用或作用域退休撤销整组及准备中的工作。事务覆盖界面贡献，组件自身发起的业务命令仍遵循对应 API 的取消与权限契约。
 
 `preflight(selector, definition)` 同时接受视觉定义、模型定义和 `{style}`；`preflightBatch(entries, id?)` 检查整组当前目标、锚点和容量，同 ID 更新会排除被替换的旧记录。预检不执行 provider、不构造插件组件，也不为未来节点预留资源，实际准备仍可能失败。检查器显示原生/投影计数、贡献来源与错误、预算、选择桥及公开上下文。

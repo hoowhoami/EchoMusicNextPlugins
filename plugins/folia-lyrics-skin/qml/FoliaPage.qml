@@ -271,7 +271,7 @@ Item {
                 assetsService: root.plugin.assets
                 customBackgroundImages: presentationAssets.backgroundImages
                 coverUrl: root.dynamicPresentation ? root.dynamicPresentation.shownCoverUrl : root.page.player.coverUrl
-                seed: root.dynamicPresentation ? root.dynamicPresentation.backgroundSeed : root.page.snapshot.track ? root.page.snapshot.track.id + ":" + root.page.snapshot.track.hash : root.revision
+                seed: root.dynamicPresentation ? root.dynamicPresentation.backgroundSeed : root.page.player.currentTrack ? root.page.player.currentTrack.id + ":" + root.page.player.currentTrack.hash : root.revision
                 coverColors: root.dynamicPresentation ? root.dynamicPresentation.backgroundCoverColors : coverPalette.colors
                 bands: audio.bands
                 backgroundColor: root.dynamicPresentation && root.dynamicPresentation.backgroundAppearance.main || root.appearance.main

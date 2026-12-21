@@ -23,7 +23,9 @@ Item {
     property bool canShowTimeline: false
     // Extra actions require a connected, real implementation from the page.
     property var externalActions: []
-    readonly property var playbackSnapshot: page ? page.snapshot : ({})
+    readonly property bool favorite: page ? page.player.favorite : false
+    readonly property bool favoriteBusy: page ? page.player.favoriteBusy : false
+    readonly property bool personalFm: page ? page.player.personalFm : false
     readonly property string revision: page ? page.player.revision : ""
     readonly property string titleKey: _titleKey
     property string _titleKey: ""
@@ -32,7 +34,7 @@ Item {
     readonly property color primaryColor: appearance.text !== undefined ? appearance.text : Theme.floating.text
     readonly property color secondaryColor: appearance.secondaryText !== undefined ? appearance.secondaryText : Theme.floating.secondaryText
     readonly property color mainColor: appearance.main !== undefined ? appearance.main : Theme.main
-    readonly property int playMode: playbackSnapshot.playMode !== undefined ? playbackSnapshot.playMode : 0
+    readonly property int playMode: page ? page.player.playMode : 0
     readonly property real liveBottomOffset: capsuleState.liveOffset
     readonly property bool positioning: capsuleState.positioning
     readonly property bool expanded: capsuleState.expanded
@@ -79,7 +81,7 @@ Item {
         if (action === "next")
             return adjacentTracks.canNext;
         if (action === "like")
-            return !playbackSnapshot.favoriteBusy;
+            return !favoriteBusy;
         if (action === "lyrics-timeline")
             return page && page.player.lyricsInfo.count > 0;
         return true;
@@ -121,7 +123,7 @@ Item {
             loop: playMode === 1 ? "repeat-once" : playMode === 3 ? "repeat-off" : "repeat",
             prev: "player-skip-back",
             next: "player-skip-forward",
-            like: playbackSnapshot.favorite ? "heart-filled" : "heart",
+            like: favorite ? "heart-filled" : "heart",
             "lyrics-timeline": "wave-sine",
             volume: "volume",
             queue: "list"
@@ -184,7 +186,7 @@ Item {
         if (identity)
             _titleKey = identity;
         // A transient absent snapshot must not manufacture an empty new song.
-        const fm = playbackSnapshot.personalFm === true;
+        const fm = personalFm;
         const mode = fm ? "off" : playMode === 0 ? "all" : playMode === 1 ? "one" : "off";
         const previous = QueueNeighbors.prevQueueIndex(count, current, mode);
         const next = QueueNeighbors.nextQueueIndex(count, current, mode);
@@ -198,6 +200,7 @@ Item {
         };
     }
     onRevisionChanged: refreshNavigation()
+    onPersonalFmChanged: refreshNavigation()
     onPlayModeChanged: refreshNavigation()
     onPageChanged: refreshNavigation()
     Component.onCompleted: {
@@ -227,7 +230,7 @@ Item {
     }
     Connections {
         target: root.page
-        function onChanged(): void {
+        function onActiveChanged(): void {
             if (!root.page.active)
                 root.stateUnavailable();
         }
@@ -466,7 +469,7 @@ Item {
                                     foreground: root ? root.primaryColor : "transparent"
                                     enabled: root ? root.actionEnabled(modelData) : false
                                     hoverWhenDisabled: true
-                                    opacity: root && enabled ? modelData === "loop" && root.playMode !== 3 || modelData === "like" && root.playbackSnapshot.favorite ? 1 : 0.4 : 0.45
+                                    opacity: root && enabled ? modelData === "loop" && root.playMode !== 3 || modelData === "like" && root.favorite ? 1 : 0.4 : 0.45
                                     onClicked: if (root)
                                         root.invokeSlot(modelData)
                                 }
