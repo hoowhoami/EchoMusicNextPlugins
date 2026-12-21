@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "folia-lyrics-skin",
   "name": "Folia 歌词皮肤",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "format": "echomod",
   "kind": "qml-js",
   "entry": "entry.mjs",
@@ -11,7 +11,7 @@
   "license": "AGPL-3.0-only",
   "tags": ["播放页", "歌词", "皮肤", "Folia"],
   "requires": {
-    "hostVersion": ">=0.1.7",
+    "hostVersion": ">=0.1.16",
     "sdkVersion": ">=1.0.0 <2.0.0",
     "features": [
       "lifecycle",
@@ -54,7 +54,9 @@
       "graphics.pipelineState",
       "graphics.textureSources",
       "graphics.indirect",
-      "graphics.limits"
+      "graphics.limits",
+      "playback.currentTrack",
+      "playback.properties"
     ]
   },
   "capabilities": ["lyricsPage", "audioSpectrum", "graphics"],
@@ -66,7 +68,7 @@
     "maxCommands": 128
   },
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.4/folia-lyrics-skin-1.0.4.echomod",
-    "sha256": "825bd238a60b6f82a8e0405557d93432382a31c44e7471551dad2909e99e5fa3"
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.5/folia-lyrics-skin-1.0.5.echomod",
+    "sha256": "ffcb53f8d0bebfdcc0933148dfafdec21fca002ae47ce7f7fb0b32a17a5dfa70"
   }
 }

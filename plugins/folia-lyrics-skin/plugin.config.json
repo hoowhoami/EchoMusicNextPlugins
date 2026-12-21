@@ -1,9 +1,5 @@
 {
   "entry": "src/entry.ts",
-  "pendingRequirements": {
-    "hostVersion": ">=0.1.16",
-    "additionalFeatures": ["playback.currentTrack", "playback.properties"]
-  },
   "assets": ["qml", "assets", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md"],
   "modules": ["qml"],
   "shaders": [
