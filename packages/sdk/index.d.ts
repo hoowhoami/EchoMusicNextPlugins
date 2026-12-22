@@ -289,7 +289,21 @@ declare module 'echo:plugin-sdk' {
     readonly seekTimestamp: number;
     readonly reason: string;
   }
+  /** Media time in integer milliseconds. -1 clears the corresponding point. */
+  export interface AbLoopRange {
+    startMs: number;
+    endMs: number;
+    enabled: boolean;
+    revision?: string;
+  }
+  export interface AbLoopSnapshot {
+    readonly available: boolean;
+    readonly enabled: boolean;
+    readonly startMs: number;
+    readonly endMs: number;
+  }
   export interface PlaybackSnapshot {
+    readonly abLoop: AbLoopSnapshot;
     readonly clock: PlaybackClockSnapshot;
     readonly displayState: PlaybackDisplayState;
     readonly busyReason: '' | 'seek' | 'buffering';
@@ -342,6 +356,7 @@ declare module 'echo:plugin-sdk' {
     readonly lyrics: LyricsInfo;
   }
   export type PlaybackEvent =
+    | 'abloopchange'
     | 'climaxchange'
     | 'favoritechange'
     | 'trackchange'
@@ -353,7 +368,8 @@ declare module 'echo:plugin-sdk' {
     | 'error'
     | 'timeupdate'
     | 'clock';
-  export type PresentationCommand =
+  export type PresentationCommand = SimplePresentationCommand | 'abLoop';
+  type SimplePresentationCommand =
     | 'play'
     | 'pause'
     | 'toggle'
@@ -797,7 +813,11 @@ declare module 'echo:plugin-sdk' {
     readonly snapshotChanged: QtSignal;
     readonly aboutToClose: QtSignal;
     closeSkinSettings(): EchoPluginOperation;
-    command(action: PresentationCommand, arguments?: PresentationArguments): EchoPluginOperation;
+    command(action: 'abLoop', arguments: AbLoopRange): EchoPluginOperation;
+    command(
+      action: SimplePresentationCommand,
+      arguments?: PresentationArguments,
+    ): EchoPluginOperation;
   }
   export interface FloatingWindowsSnapshot {
     readonly available: boolean;
@@ -1365,6 +1385,10 @@ declare module 'echo:plugin-sdk' {
     readonly durationMsChanged: QtSignal;
     readonly volumeChanged: QtSignal;
     readonly speedChanged: QtSignal;
+    readonly abLoop: AbLoopSnapshot;
+    readonly abLoopChanged: QtSignal;
+    /** Requires playback.abLoop. Replaces both points and the switch together. */
+    setAbLoop(range: AbLoopRange): EchoPluginOperation;
 
     readonly clock: PlaybackClockSnapshot;
     readonly clockChanged: QtSignal;
@@ -1381,7 +1405,11 @@ declare module 'echo:plugin-sdk' {
     /** Requires mediaRead authorization. Reads the resolved local/HTTP audio file.
      * Canceled on source/account/grant/scope changes; playlists/live are unsupported. */
     readMedia(options?: MediaReadOptions): EchoPluginOperation<MediaReadResult>;
-    control(action: PresentationCommand, arguments?: PresentationArguments): EchoPluginOperation;
+    control(action: 'abLoop', arguments: AbLoopRange): EchoPluginOperation;
+    control(
+      action: SimplePresentationCommand,
+      arguments?: PresentationArguments,
+    ): EchoPluginOperation;
     on(
       id: string,
       event: PlaybackEvent,

@@ -41,6 +41,8 @@ GPU 着色器可在 plugin.config.json 的 shaders 中声明 source/output/targe
 
 `test-host --suite startup` 检查真实宿主契约、包启动、只读启动标记在插件呈现和重载时的一致性。
 
+`test-host --suite ab-loop` 通过宿主播放本地音频，检查 AB 循环、倍速、曲尾、切歌和插件作用域取消。
+
 `test-host --suite climax` 保留真实宿主契约和实际包启动检查，并定向执行高潮标记共源投影、异步到达、时长变化及会话/停用回归。
 
 `test-host --suite favorites` 保留真实宿主契约/包启动检查，定向执行自定义曲目收藏的生产底栏、页内状态同步与取消回归；完整 SDK 验收仍使用默认 `all`。

@@ -2,6 +2,31 @@
 
 声明 feature `playback.audioSource`、`playback.queues`；音源注册及无曲库 hash 的自定义曲目还需 capability `audioSource`。API 属于 SDK 1.0.0。
 
+## AB 循环
+
+在 `requires.features` 中声明 `playback.abLoop`。`ctx.player.abLoop` 与 `ctx.player.snapshot.abLoop` 提供同一份只读状态。`available` 表示当前播放是否可设置循环，`startMs` 和 `endMs` 为原曲时间轴的整数毫秒，`-1` 表示未设置。开启时必须满足 `0 <= startMs < endMs <= durationMs`。
+
+```ts
+const player = ctx.player;
+const lease = player.on(
+  'practice',
+  'abloopchange',
+  ({ abLoop }) => {
+    console.log(abLoop.enabled, abLoop.startMs, abLoop.endMs);
+  },
+  true,
+);
+
+const { abLoop, durationMs, revision } = player.snapshot;
+if (abLoop.available && durationMs >= 88000) {
+  player.setAbLoop({ startMs: 72000, endMs: 88000, enabled: true, revision });
+}
+```
+
+`setAbLoop`、`player.control('abLoop', range)` 和皮肤的 `view.command('abLoop', range)` 一次提交两个点和开关，返回 `EchoPluginOperation`。建议传入当前 `revision`，切换音源后旧请求会被拒绝或取消。时间非法返回 `InvalidArgument`，直播、远端投放和不可定位等不可用状态返回 `Unavailable`。壁纸只读。关闭循环时保留原值并传 `enabled: false`，清空时传两点均为 `-1`。开启时定位到 A 点，暂停状态保持不变。循环期间暂停跨曲过渡，关闭后沿用用户的歌曲过渡设置。切歌清空，调整倍速或伴唱保留区间。
+
+宿主进度条按用户设置吸附句首。插件提交的毫秒值原样生效，自绘进度条可用 `player.lyrics.snapIndexAt` 和 `singingStartAt` 取得吸附目标。QML 可绑定 `player.abLoop` 或监听 `abLoopChanged`，脚本不再需要监听每次进度更新。结束观察时调用 `lease?.dispose()`。
+
 ## 音源注册
 
 通过 `ctx.player.audioSource.registerResolver(id, definition)` 注册，返回可撤销租约。只允许主激活上下文注册，激活提交后生效，同 ID 替换使旧租约失效；停用或更新自动撤销。最多同时 128 个贡献。

@@ -199,6 +199,7 @@
     "playback.lyrics",
     "playback.lyrics.snap",
     "playback.climax",
+    "playback.abLoop",
     "playback.dynamicCover",
     "appearance.read",
     "commands",
@@ -3179,6 +3180,12 @@
           "signal": true
         },
         {
+          "name": "abLoopChanged",
+          "parameters": [],
+          "returnType": "void",
+          "signal": true
+        },
+        {
           "name": "speedChanged",
           "parameters": [],
           "returnType": "void",
@@ -3277,6 +3284,12 @@
         {
           "name": "setVolume",
           "parameters": ["double"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        },
+        {
+          "name": "setAbLoop",
+          "parameters": ["QVariantMap"],
           "returnType": "EchoMusic::EchoPluginOperation*",
           "signal": false
         },
@@ -3448,6 +3461,12 @@
           "constant": false,
           "name": "volume",
           "type": "double",
+          "writable": false
+        },
+        {
+          "constant": false,
+          "name": "abLoop",
+          "type": "QVariantMap",
           "writable": false
         },
         {
