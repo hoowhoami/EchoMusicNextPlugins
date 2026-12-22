@@ -69,6 +69,11 @@
       "repo": "https://github.com/EchoMusic-org/next-ximalaya-fm"
     },
     {
+      "id": "github-accelerate",
+      "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
+      "path": "plugins/github-accelerate"
+    },
+    {
       "id": "music-share-plus",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/music-share-plus"
@@ -85,6 +90,11 @@
     {
       "id": "huawei-music-theme",
       "repo": "https://github.com/mingliangsky/mingliangsky"
+    },
+    {
+      "id": "echo-remote-win",
+      "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
+      "path": "plugins/echo-remote-win"
     }
   ]
 }
