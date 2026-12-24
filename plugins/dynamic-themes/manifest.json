@@ -3,7 +3,7 @@
   "schemaVersion": 1,
   "id": "dynamic-themes",
   "name": "动态主题",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "整窗枫叶、幻彩、金丝带、杨柳与摩天轮主题，使用实时着色器和分层动画。",
   "author": "hoowhoami",
   "kind": "qml-js",
@@ -21,9 +21,9 @@
   "capabilities": ["theme"],
   "contexts": ["main"],
   "tags": ["主题", "动态", "特效"],
-  "changelog": "修复拖动主题设置滑杆时，动态效果开关和速度控件反复变灰的问题。",
+  "changelog": "杨柳依依和旋转摩天轮由插件默认设置 30% 背景遮罩，其他三款主题默认 0%。",
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/dynamic-themes-v1.0.4/dynamic-themes-1.0.4.echomod",
-    "sha256": "f75f310c62cd659bf141fe50a41574188548e5dccce1692176c48fe4a6c2af0a"
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/dynamic-themes-v1.0.5/dynamic-themes-1.0.5.echomod",
+    "sha256": "c4585915b9b4b032dd6e7d1783806c765b8e7f27148a2ae6e6df64e921876b12"
   }
 }
