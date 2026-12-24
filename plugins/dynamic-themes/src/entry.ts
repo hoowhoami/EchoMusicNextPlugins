@@ -90,7 +90,7 @@ export function activate(ctx: EchoPluginContext) {
           'windowFrost',
           'floatingFrost',
         ],
-        defaults: { enabled: true, speed: 1 },
+        defaults: { enabled: true, speed: 1, backgroundShade: theme.dark ? 0 : 30 },
         validate: (values) =>
           typeof values.enabled === 'boolean' &&
           typeof values.speed === 'number' &&

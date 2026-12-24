@@ -1,4 +1,5 @@
 {
+  "pendingChangelog": "杨柳依依和旋转摩天轮由插件默认设置 30% 背景遮罩，其他三款主题默认 0%。",
   "entry": "src/entry.ts",
   "assets": [
     "Autumn.qml",

@@ -156,6 +156,25 @@ test('dynamic themes use standard controls without inheriting a background', asy
   assert.ok(manifest.requires.features.includes('appearance.themeControls'));
   assert.ok(!manifest.requires.features.includes('appearance.settingsInheritance'));
   assert.deepEqual(manifest.capabilities, ['theme']);
+  const extracted = path.join(output, 'extracted');
+  await unpackPluginArchive(file, extracted);
+  const { activate } = await import(pathToFileURL(path.join(extracted, manifest.entry)).href);
+  const shades = {};
+  activate({
+    theme: {
+      registerTheme({ id, defaults }) {
+        shades[id] = defaults.backgroundShade;
+        return true;
+      },
+    },
+  });
+  assert.deepEqual(shades, {
+    autumn: 0,
+    prism: 0,
+    'golden-ribbon': 0,
+    willow: 30,
+    'ferris-wheel': 30,
+  });
 });
 
 test('echomod is a deterministic validated container and corrupted contents are rejected', async (t) => {
