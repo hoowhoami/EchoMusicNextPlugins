@@ -292,7 +292,7 @@
     "sharing.operations",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.16",
+  "hostVersion": "0.1.17",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",

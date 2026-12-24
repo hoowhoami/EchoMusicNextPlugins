@@ -38,6 +38,8 @@ declare module 'echo:plugin-sdk' {
     author?: string;
     license?: string;
     homepage?: string;
+    /** Release notes for this version, shown before and after updates. */
+    changelog?: string;
     icon?: string;
     tags?: string[];
     dependencies?: Record<string, string>;

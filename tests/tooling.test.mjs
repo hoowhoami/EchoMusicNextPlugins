@@ -109,6 +109,27 @@ test('manifest compatibility, source-only index and comparator intersections', a
   await assert.rejects(validateManifest(manifest), /contained relative path/);
 });
 
+test('manifest changelog is bounded and preserved in packages', async (t) => {
+  const { source, output } = await author(t);
+  const manifestFile = path.join(source, 'manifest.json');
+  const manifest = JSON.parse(await readFile(manifestFile, 'utf8'));
+  await validateManifest({ ...manifest, changelog: '1.0.0\n- 首次发布' });
+  await validateManifest({ ...manifest, changelog: '🎵'.repeat(4096) });
+  for (const changelog of ['x'.repeat(8191) + '🎵', '🎵'.repeat(4097)])
+    await assert.rejects(
+      validateManifest({ ...manifest, changelog }),
+      /changelog exceeds 8192 UTF-16/,
+    );
+  await assert.rejects(validateManifest({ ...manifest, changelog: '   ' }), /Invalid manifest/);
+  await assert.rejects(
+    validateManifest({ ...manifest, changelog: 'x'.repeat(8193) }),
+    /Invalid manifest/,
+  );
+  await writeFile(manifestFile, JSON.stringify({ ...manifest, changelog: '1.0.0\n- 首次发布' }));
+  const built = await buildPluginArchive(source, output);
+  assert.equal((await validatePackage(built.file)).changelog, '1.0.0\n- 首次发布');
+});
+
 test('liquid glass requires the first material-capable host and only theme access', async (t) => {
   const output = await mkdtemp(path.join(os.tmpdir(), 'echo-glass-'));
   t.after(() => rm(output, { recursive: true, force: true }));

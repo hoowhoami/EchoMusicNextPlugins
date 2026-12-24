@@ -52,6 +52,12 @@
     "homepage": {
       "type": "string"
     },
+    "changelog": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8192,
+      "pattern": "\\S"
+    },
     "requires": {
       "type": "object",
       "required": ["hostVersion", "sdkVersion", "features"],
