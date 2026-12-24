@@ -29,7 +29,7 @@ ColumnLayout {
             colors: Theme.floating
             Accessible.name: enabledLabel.text
             checked: root.configuration.values.enabled
-            enabled: !root.configuration.busy
+            enabled: root.configuration.active
             onToggled: root.configuration.patch({
                 enabled: checked
             })
@@ -58,7 +58,7 @@ ColumnLayout {
             to: 2
             stepSize: 0.1
             value: root.configuration.values.speed
-            enabled: !root.configuration.busy
+            enabled: root.configuration.active
             onPressedChanged: if (!pressed)
                 root.configuration.patch({
                     speed: value

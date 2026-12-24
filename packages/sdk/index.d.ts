@@ -509,7 +509,12 @@ declare module 'echo:plugin-sdk' {
   export type BuiltinBaseTheme = 'echo' | 'solid';
   export type ThemeAccentSource = 'theme' | 'cover' | 'custom';
   export type StandardSettingSectionSpec =
-    | { id: 'transparency' | 'panelOpacity'; default?: number; min?: number; max?: number }
+    | {
+        id: 'backgroundShade' | 'transparency' | 'panelOpacity';
+        default?: number;
+        min?: number;
+        max?: number;
+      }
     | { id: 'colorMode'; default?: ThemeColorMode }
     | { id: 'solidColor'; default?: string }
     | { id: 'accent'; default?: ThemeAccentSource }
@@ -540,6 +545,7 @@ declare module 'echo:plugin-sdk' {
   export interface ThemeDefinition {
     colorMode?: ThemeColorMode;
     extends?: BuiltinBaseTheme;
+    /** All themes include backgroundShade (0–85). Specify it to set its position or default. */
     settingsSections?: readonly (StandardSettingSectionId | StandardSettingSectionSpec)[];
     settingsOrder?: 'pluginFirst' | 'hostFirst';
     /** Shared base. light/dark and resolve() override individual fields. */
@@ -614,6 +620,7 @@ declare module 'echo:plugin-sdk' {
     readonly floating: Readonly<Record<string, QtColor>>;
     readonly motionEnabled: boolean;
     readonly transparency: number;
+    readonly backgroundShade: number;
     readonly panelOpacity: number;
     readonly accentSource: ThemeAccentSource;
     readonly coverAtmosphere: boolean;

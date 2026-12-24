@@ -1,4 +1,5 @@
 {
+  "pendingChangelog": "修复拖动主题设置滑杆时，动态效果开关和速度控件反复变灰的问题。",
   "entry": "src/entry.ts",
   "assets": [
     "Autumn.qml",
