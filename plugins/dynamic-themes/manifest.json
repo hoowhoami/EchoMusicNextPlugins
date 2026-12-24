@@ -3,21 +3,27 @@
   "schemaVersion": 1,
   "id": "dynamic-themes",
   "name": "动态主题",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "整窗枫叶、幻彩、金丝带、杨柳与摩天轮主题，使用实时着色器和分层动画。",
   "author": "hoowhoami",
   "kind": "qml-js",
   "entry": "entry.mjs",
   "requires": {
-    "hostVersion": ">=0.1.0",
+    "hostVersion": ">=0.1.17",
     "sdkVersion": ">=1.0.0 <2.0.0",
-    "features": ["lifecycle", "appearance.themes", "appearance.snapshot"]
+    "features": [
+      "lifecycle",
+      "appearance.themes",
+      "appearance.snapshot",
+      "appearance.themeControls"
+    ]
   },
   "capabilities": ["theme"],
   "contexts": ["main"],
   "tags": ["主题", "动态", "特效"],
+  "changelog": "五款动态主题都可单独调整深浅色模式、强调色、播放栏遮罩、窗口透明度、窗口毛玻璃和弹出层毛玻璃。动效开关和动画速度也可在同一处设置。\n需要 EchoMusicNext 0.1.17 或更高版本。",
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/dynamic-themes-v1.0.2/dynamic-themes-1.0.2.echomod",
-    "sha256": "a3782ac8557605ab9f41a38730918150d3b81719cae60dc219f660be43002dd0"
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/dynamic-themes-v1.0.3/dynamic-themes-1.0.3.echomod",
+    "sha256": "6f0b13c9a7996d816b4de31fe7e24fc3d8a82d56193305416d3d13a306e30673"
   }
 }

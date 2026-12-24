@@ -3,21 +3,28 @@
   "schemaVersion": 1,
   "id": "liquid-glass",
   "name": "液态玻璃",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "为 Echo 背景搭配液态玻璃控件，按钮和播放栏随页面滚动折射内容。",
   "author": "hoowhoami",
   "kind": "qml-js",
   "entry": "entry.mjs",
   "requires": {
-    "hostVersion": ">=0.1.15",
+    "hostVersion": ">=0.1.17",
     "sdkVersion": ">=1.0.0 <2.0.0",
-    "features": ["lifecycle", "appearance.themes", "appearance.liquidGlass"]
+    "features": [
+      "lifecycle",
+      "appearance.themes",
+      "appearance.liquidGlass",
+      "appearance.themeControls",
+      "appearance.settingsInheritance"
+    ]
   },
   "capabilities": ["theme"],
   "contexts": ["main"],
   "tags": ["主题", "静态", "液态玻璃"],
+  "changelog": "新增独立的主题设置，可调整深浅色模式、强调色、背景氛围、播放栏遮罩、窗口透明度、窗口毛玻璃和弹出层毛玻璃。初始设置沿用 Echo，恢复默认时保留液态玻璃效果。\n需要 EchoMusicNext 0.1.17 或更高版本。",
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/liquid-glass-v1.0.0/liquid-glass-1.0.0.echomod",
-    "sha256": "0c0e27f4148fac380a03aaf7ba31ce3c11f88287dad4f23717dd67d1e8b723e1"
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/liquid-glass-v1.0.1/liquid-glass-1.0.1.echomod",
+    "sha256": "93fb59f9ac068c8c6fe35ea83e406dc22d2f00cbbac11e652c7a4bb4d5706dc6"
   }
 }
