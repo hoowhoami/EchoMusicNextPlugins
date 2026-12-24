@@ -258,12 +258,21 @@ export async function buildPackage(source, outputRoot, { version } = {}) {
   if (
     !config ||
     Object.keys(config).some(
-      (key) => !['entry', 'assets', 'shaders', 'modules', 'pendingRequirements'].includes(key),
+      (key) =>
+        ![
+          'entry',
+          'assets',
+          'shaders',
+          'modules',
+          'pendingRequirements',
+          'pendingChangelog',
+        ].includes(key),
     ) ||
     !Array.isArray(config.assets)
   )
     throw new Error('plugin.config.json requires entry, assets and optional shaders/modules');
   // The public manifest must keep matching the downloadable version until publication.
+  if (Object.hasOwn(config, 'pendingChangelog')) authored.changelog = config.pendingChangelog;
   if (Object.hasOwn(config, 'pendingRequirements')) {
     const next = config.pendingRequirements;
     if (

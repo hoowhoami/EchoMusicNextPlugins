@@ -98,6 +98,8 @@ https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics
 
 ## 更新公告与更新日志
 
+已发布的官方插件在 `plugin.config.json` 的 `pendingChangelog` 中填写新版更新日志，保留当前线上版本的清单。开发构建和发布候选会将这段文字写入包内的 `changelog`。CI 验证新包后会同步更新公开清单并移除 `pendingChangelog`。
+
 作者可在 `manifest.json` 的当前版本写可选 `changelog` 字符串（非空，最多 8192 个 UTF-16 代码单元），用于说明本版本的更新内容。内容按纯文本保留换行，不解析 Markdown 或 HTML；字段描述清单所在版本，不单独保存跨版本历史，需要时由作者在文本中列出多个版本条目。 例如，🎵 占两个代码单元。
 
 `echo-plugin build` 和 `publish-manifest` 会从实际包提取并保留包内清单的 `changelog`。应用市场在更新前通过版本号链接展示目标版本的更新公告，更新后已安装插件列表通过版本号链接展示当前安装包的更新日志；没有填写更新内容时链接仍可点击，弹层显示空状态。旧宿主会忽略不认识的字段，但包含该字段的包仍需通过宿主清单校验。

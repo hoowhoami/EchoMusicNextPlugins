@@ -229,7 +229,7 @@ test('new versions use Release assets and idempotent retries never commit or rep
   assert.equal(events.filter((value) => value.method === 'POST').length, uploads);
 });
 
-test('the published host version and required features switch together after verification', async (t) => {
+test('requirements and changelog switch together only after publication is verified', async (t) => {
   const { root, git, publish, pushed, state } = await fixture(t);
   const current = await publish({});
   const previous = await pushed('source/manifest.json');
@@ -239,7 +239,9 @@ test('the published host version and required features switch together after ver
   assert.ok(!JSON.parse(previous).requires.features.includes(feature));
   const file = path.join(root, configPath);
   const pendingRequirements = { hostVersion: '>=0.1.16', additionalFeatures: [feature] };
-  await writeFile(file, JSON.stringify({ ...config, pendingRequirements }));
+  const pendingChangelog = '新增播放属性。\n优化显示。';
+  const staged = { ...config, pendingRequirements, pendingChangelog };
+  await writeFile(file, JSON.stringify(staged));
   await git('add', configPath);
   await git('commit', '-m', 'stage feature');
   await git('push', 'origin', 'main');
@@ -249,11 +251,12 @@ test('the published host version and required features switch together after ver
   state.failUpload = true;
   await assert.rejects(publish(versions, head), /HTTP 503/);
   assert.deepEqual(await pushed('source/manifest.json'), previous);
-  assert.deepEqual(JSON.parse(await pushed(configPath)).pendingRequirements, pendingRequirements);
+  assert.deepEqual(JSON.parse(await pushed(configPath)), staged);
   assert.equal(await git('status', '--porcelain'), '');
   state.failUpload = false;
   const result = await publish(versions, head);
   const next = JSON.parse(await pushed('source/manifest.json'));
+  assert.equal(next.changelog, pendingChangelog);
   assert.equal(next.requires.hostVersion, pendingRequirements.hostVersion);
   assert.deepEqual(next.requires.features, [...JSON.parse(previous).requires.features, feature]);
   assert.deepEqual(

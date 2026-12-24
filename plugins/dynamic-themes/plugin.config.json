@@ -26,6 +26,7 @@
       "target": "quick"
     }
   ],
+  "pendingChangelog": "五款动态主题都可单独调整深浅色模式、强调色、播放栏遮罩、窗口透明度、窗口毛玻璃和弹出层毛玻璃。动效开关和动画速度也可在同一处设置。\n需要 EchoMusicNext 0.1.17 或更高版本。",
   "pendingRequirements": {
     "hostVersion": ">=0.1.17",
     "additionalFeatures": ["appearance.themeControls"]

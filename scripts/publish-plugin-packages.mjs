@@ -178,9 +178,10 @@ export async function publishPackages(
       metadata.set(path.join(source.source, 'manifest.json'), item.publication);
       const configFile = path.join(source.source, 'plugin.config.json');
       const build = await readJson(configFile);
-      if (Object.hasOwn(build, 'pendingRequirements')) {
-        // Commit the now-published requirements and retire the staged inputs atomically.
+      if (Object.hasOwn(build, 'pendingRequirements') || Object.hasOwn(build, 'pendingChangelog')) {
+        // Retire staged inputs in the same commit as the verified manifest.
         delete build.pendingRequirements;
+        delete build.pendingChangelog;
         metadata.set(configFile, build);
       }
     }
