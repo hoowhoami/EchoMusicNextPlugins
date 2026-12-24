@@ -1,4 +1,8 @@
 {
   "entry": "src/entry.ts",
-  "assets": []
+  "assets": [],
+  "pendingRequirements": {
+    "hostVersion": ">=0.1.17",
+    "additionalFeatures": ["appearance.themeControls", "appearance.settingsInheritance"]
+  }
 }

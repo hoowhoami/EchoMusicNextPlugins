@@ -2,11 +2,70 @@
 
 主题和皮肤是候选贡献，注册后进入宿主原有主题中心或换肤抽屉，不自动选中。声明`theme`或`lyricsPage` capability，以及实际使用的`appearance.themes`、`ui.lyricsPage`、`appearance.snapshot`、`appearance.fonts`、`playback.context`、`windows.floating` features。版本仍为1.0.0。
 
+## 复用主题设置
+
+在清单中声明 `theme` 能力，按需把 `appearance.themes`、`appearance.themeControls` 和 `appearance.settingsInheritance` 加进 `requires.features`，让旧宿主识别缺少的功能。内置预设由宿主提供，无需在 `dependencies` 中安装主题插件。
+
+```ts
+ctx.theme.registerTheme({
+  id: 'night',
+  title: '夜色',
+  extends: 'echo',
+  material: { windowFrosted: true },
+  colorMode: 'dark',
+  settingsSections: [
+    { id: 'transparency', default: 45, min: 15, max: 80 },
+    'accent',
+    'panelOpacity',
+    'floatingFrost',
+  ],
+  settingsOrder: 'hostFirst',
+  settingsComponent: 'Settings.qml',
+  defaults: { sparkles: true },
+  validate: (values) => typeof values.sparkles === 'boolean',
+});
+```
+
+示例固定开启窗口毛玻璃，用户可以调透明度、强调色、播放栏遮罩和弹出层毛玻璃。要让用户也能开关窗口毛玻璃，去掉 `material.windowFrosted`，在 `settingsSections` 中加入 `{ id: 'windowFrost', default: true }`。固定值会覆盖同名设置。
+
+未声明继承或标准块时，宿主不会自动添加这些控件。可仅声明 `settingsSections: ['transparency', 'windowFrost']`，也可用空列表关闭所有标准设置。可省略 `settingsComponent`、`defaults` 和 `validate`，只用标准设置。要加自己的开关，包内的 `Settings.qml` 可以这样写。
+
+```qml
+import QtQuick
+import QtQuick.Controls.Basic
+import EchoMusic.PluginSdk
+import EchoMusic.Theme
+
+Item {
+    id: form
+    required property EchoPluginContext plugin
+    required property EchoPluginViewContext page
+    required property AppearanceConfiguration configuration
+    implicitHeight: toggle.implicitHeight
+    Switch {
+        id: toggle
+        text: "显示星光"
+        checked: form.configuration.values.sparkles
+        onToggled: form.configuration.patch({ sparkles: checked })
+    }
+}
+```
+
+背景组件从同一份 `configuration.values.sparkles` 读取开关。自定义区域作为一整块显示，默认 `pluginFirst`，也可用 `hostFirst` 将它放在标准设置下方。宿主负责滚动、分隔线、错误提示和恢复默认。每个插件主题独立保存，校验顺序是宿主字段校验、插件 `validate`、异步原子写入。
+
+- `extends` 可选 `echo` 或 `solid`，只继承默认行为，不读取用户档案。自定义壁纸和其他插件不作为父主题。
+- 省略 `settingsSections` 使用预设的全部标准块，显式列表按顺序替换，空列表只保留基础外观。也可单独声明列表。未知或重复块会被拒绝。对象的 `default` 改写首个配置键，插件 `defaults` 优先。只有两个百分比块 `transparency`、`panelOpacity` 可在 0 到 100 内指定整数 `min` 和 `max`。
+- 设置块与配置键分别为 `colorMode` → `colorMode`，`solidColor` → `seedColor`，`accent` → `accentSource/customAccent`，`atmosphere` → `coverAtmosphere/atmosphereHeight/atmosphereStrength`，`panelOpacity` 和 `transparency` 使用同名键，`windowFrost` → `windowFrosted`，`floatingFrost` → `floatingFrosted`。
+- 软件模式 `hostMode` 仅有 `system`、`light`、`dark`，对应 `appearance.mode` 的 0、1、2。当主题声明 `defaultMode` 为 `light` 或 `dark` 时，标准设置 `colorMode` 显示「主题默认」（`default`），首次使用和恢复默认时选中该项。其余主题初始跟随软件设置（`inherit`），不显示「主题默认」。用户手动选择后按主题保存。也可直接选择 `system`、`light`、`dark`。主题选择不会改写软件模式。`resolve({dark,systemDark,hostMode,coverColor,supportsWindowFrost,settings})` 改变明暗时最多重算一次。
+- 宿主依次合并继承设置、公共 `material`、明暗分支、`resolve()` 和获授权的 `setOverride()` 所提供的外观字段。覆盖使用 `ctx.appearance.setOverride(id, { colorMode, light, dark }, priority)`。分支和解析结果支持 `material.transparency/panelOpacity`（0 到 100）、`accent.source`（`theme`、`cover`、`custom`）、不透明的 `accent.color` 和 `atmosphere.enabled/height/strength`（布尔值、20 到 100、20 到 200）。
+- `ctx.appearance.snapshot` 可读取 `panelOpacity`、`accentSource`、`coverAtmosphere`、`atmosphereHeight`、`atmosphereStrength`、`supportsWindowFrost`、`windowAppearanceError`、`colorModeOverridden` 和 `effectiveColorMode`。调用 `useTheme(id)` 可选择 `echo`、`solid`、`custom`，`custom` 需要已有图片。
+- 通过宿主偏好接口修改外观时，只能写当前内置主题支持的调整项。三个内置主题各自保存 `transparency`、`windowFrosted` 和 `floatingFrosted`。插件主题可通过自己的 `material` 或 `windowFrost` 设置块控制它。
+
 ## 宿主液态玻璃材质
 
 [液态玻璃插件](../plugins/liquid-glass/src/entry.ts) 只注册静态主题并声明材质。省略背景和调色板时沿用 Echo 的配色。省略预览图时，宿主根据明暗变体的材质绘制缩略图。
 
-使用这项材质的插件在清单中设置 `requires.hostVersion` 为 `>=0.1.15`，并声明 `theme` capability 和 `appearance.themes`、`appearance.liquidGlass` features。下例注册静态主题，用户可以在「个性主题 → 主题 → 静态」预览和选用。动态背景主题也可使用同一材质。
+使用这项材质的插件在清单中设置 `requires.hostVersion` 为 `>=0.1.15`，并声明 `theme` capability 和 `appearance.themes`、`appearance.liquidGlass` features。下例注册静态主题，用户可以在「个性主题 → 静态」预览和选用。动态背景主题也可使用同一材质。
 
 ```ts
 const crystal = ctx.theme.registerTheme({
@@ -251,7 +310,7 @@ Item {
 
 ## 配置与生命周期
 
-主题设置弹窗和外观调整区域由宿主提供统一的正文边距、配置错误提示和恢复默认入口。主题的 `settingsComponent` 只需提供设置项并按宿主宽度计算 `implicitHeight`，无需重复提供同一配置的重置按钮或错误提示。
+主题设置弹窗由宿主提供统一的正文边距、配置错误提示和恢复默认入口。主题的 `settingsComponent` 只需提供设置项并按宿主宽度计算 `implicitHeight`，无需重复提供同一配置的重置按钮或错误提示。
 
 每个可见组件拿到受自身作用域保护的配置句柄，共享同一份`configuration.values`和持久写入队列。`patch`验证合并后的完整JSON，`reset`回默认值；每份配置64KiB、写入队列有界。返回true表示已接受，`busy`降为false且`values`变化表示持久提交，失败读取`errorMessage`。配置保存在安装私有data目录，参与更新快照/回滚和卸载数据选项。注册尚未提交时不接受写入。停用后不接受新写入，已经接受的写入先排空。
 
@@ -283,7 +342,7 @@ export function activate(ctx) {
 
 ## 外观
 
-主题type提供default/solid/dynamic分类；defaultMode在用户选择“跟随主题”时生效，显式系统/浅色/深色偏好优先。主题light/dark和同步resolve可贡献palette、floating、mini、background、surface、accentGradient和pageTransition。颜色为Qt颜色字符串；图片/视频、QML组件、预览均为包内相对资源。background支持color/gradient/image/video，stops最多8个、位置单调；surface按语义区域指定0–1透明度。页面过渡使用原生位移、缩放和透明度，遵循减少动效，不使用CSS。
+主题type提供default/solid/dynamic分类；defaultMode 可声明为 system、light 或 dark。主题light/dark和同步resolve可贡献palette、floating、mini、background、surface、accentGradient和pageTransition。颜色为Qt颜色字符串；图片/视频、QML组件、预览均为包内相对资源。background支持color/gradient/image/video，stops最多8个、位置单调；surface按语义区域指定0–1透明度。页面过渡使用原生位移、缩放和透明度，遵循减少动效，不使用CSS。
 
 `ctx.appearance.snapshot`与`ctx.fonts`复用ThemeStore及完整字体回退链。用户显式字体、强调色、透明度、系统材质和减少动效优先。插件自己的动画也应读取motionEnabled，重资源须属于可见组件scope。
 

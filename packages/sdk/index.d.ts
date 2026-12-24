@@ -484,6 +484,8 @@ declare module 'echo:plugin-sdk' {
   }
   /** Host-rendered controls. No texture access or backdropRead grant is involved. */
   export interface ThemeMaterial {
+    transparency?: number;
+    panelOpacity?: number;
     windowFrosted?: boolean;
     floatingFrosted?: boolean;
     blurSigma?: number;
@@ -503,7 +505,19 @@ declare module 'echo:plugin-sdk' {
     /** 0–64 logical pixels, limited by each control's size. */
     thickness?: number;
   }
+  export type ThemeColorMode = 'inherit' | 'default' | 'system' | 'light' | 'dark';
+  export type BuiltinBaseTheme = 'echo' | 'solid';
+  export type ThemeAccentSource = 'theme' | 'cover' | 'custom';
+  export type StandardSettingSectionSpec =
+    | { id: 'transparency' | 'panelOpacity'; default?: number; min?: number; max?: number }
+    | { id: 'colorMode'; default?: ThemeColorMode }
+    | { id: 'solidColor'; default?: string }
+    | { id: 'accent'; default?: ThemeAccentSource }
+    | { id: 'atmosphere' | 'windowFrost' | 'floatingFrost'; default?: boolean };
+  export type StandardSettingSectionId = StandardSettingSectionSpec['id'];
   export interface ThemeVariant {
+    accent?: { source?: ThemeAccentSource; color?: string };
+    atmosphere?: { enabled?: boolean; height?: number; strength?: number };
     palette?: ThemePalette;
     floating?: SurfacePalette;
     mini?: SurfacePalette;
@@ -519,10 +533,15 @@ declare module 'echo:plugin-sdk' {
     pageTransition?: PageTransitionDefinition;
   }
   export interface ThemeOverrideDefinition {
+    colorMode?: ThemeColorMode;
     light?: ThemeVariant;
     dark?: ThemeVariant;
   }
   export interface ThemeDefinition {
+    colorMode?: ThemeColorMode;
+    extends?: BuiltinBaseTheme;
+    settingsSections?: readonly (StandardSettingSectionId | StandardSettingSectionSpec)[];
+    settingsOrder?: 'pluginFirst' | 'hostFirst';
     /** Shared base. light/dark and resolve() override individual fields. */
     material?: ThemeMaterial;
     type?: 'default' | 'solid' | 'dynamic';
@@ -544,9 +563,12 @@ declare module 'echo:plugin-sdk' {
     validate?: (values: Record<string, JsonValue>) => boolean | { errors?: string[] };
     resolve?: (context: {
       dark: boolean;
+      systemDark: boolean;
+      supportsWindowFrost: boolean;
+      hostMode: 'system' | 'light' | 'dark';
       coverColor: string;
       settings: Record<string, JsonValue>;
-    }) => ThemeVariant;
+    }) => ThemeVariant & { colorMode?: ThemeColorMode };
   }
   export interface SkinDefinition {
     id: string;
@@ -592,9 +614,18 @@ declare module 'echo:plugin-sdk' {
     readonly floating: Readonly<Record<string, QtColor>>;
     readonly motionEnabled: boolean;
     readonly transparency: number;
+    readonly panelOpacity: number;
+    readonly accentSource: ThemeAccentSource;
+    readonly coverAtmosphere: boolean;
+    readonly atmosphereHeight: number;
+    readonly atmosphereStrength: number;
+    readonly supportsWindowFrost: boolean;
+    readonly windowAppearanceError: string;
+    readonly colorModeOverridden: boolean;
+    readonly effectiveColorMode: 'system' | 'light' | 'dark';
     readonly windowFrosted: boolean;
     readonly floatingFrosted: boolean;
-    readonly mode: 'system' | 'light' | 'dark' | 'theme';
+    readonly mode: 'system' | 'light' | 'dark';
     readonly themeKey: string;
     readonly previewing: boolean;
     readonly previewTheme: string;
@@ -2913,7 +2944,7 @@ declare module 'echo:plugin-sdk' {
     showFullscreenButton: boolean;
   }
   export interface HostAppearanceSettings {
-    mode: 0 | 1 | 2 | 3;
+    mode: 0 | 1 | 2;
     coverAtmosphere: boolean;
     atmosphereHeight: number;
     atmosphereStrength: number;

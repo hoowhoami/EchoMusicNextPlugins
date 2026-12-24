@@ -25,5 +25,9 @@
       "output": "shaders/golden-ribbon.frag.qsb",
       "target": "quick"
     }
-  ]
+  ],
+  "pendingRequirements": {
+    "hostVersion": ">=0.1.17",
+    "additionalFeatures": ["appearance.themeControls"]
+  }
 }
