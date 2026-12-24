@@ -74,7 +74,18 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 
 在 `main` 手动运行 `Plugin SDK and packages`，`publish` 控制是否执行发布，`plugin_versions` 为明确的插件与版本映射（例如 `{"folia-lyrics-skin":"1.0.5"}`，版本由维护者选择）。关闭 `publish` 或从其它分支触发时仅构建检查。
 
-三个平台检查全部通过后，发布器从同一提交与完整三端着色器缓存构建选定包。每个插件版本使用独立标签 `<pluginId>-v<version>`，例如：
+默认只为 `plugin_versions` 中的插件构建指定版本。构建范围由插件配置决定。
+
+| 选择                                           | 构建与检查                                                 |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| 液态玻璃、WebDAV 备份                          | Linux 构建，无需 Qt                                        |
+| 动态主题、频谱可视化                           | Linux 使用与 SDK 匹配的 Qt 编译并验证通用 QSB              |
+| `nativeShaderPlugins` 中的插件（目前为 Folia） | Windows、macOS、Linux 分别生成原生着色器，合并后在三端验证 |
+| 勾选 `full_check` 或版本映射为 `{}`            | 三端检查全部官方插件，运行完整测试及线上官方包校验         |
+
+例如填写 `{"dynamic-themes":"1.0.3","liquid-glass":"1.0.1"}` 时，只需在 Linux 安装一次 Qt。Qt SDK 和原生着色器工具分别缓存。全量检查不会扩大实际发布范围。调整 SDK、打包工具或工作流时建议运行全量检查。只想验证时关闭 `publish`。
+
+只读构建任务会核对选定插件的旧包和清单，验证新包，将 Linux 候选包和验证记录上传为 `verified-release`。发布任务通过独立的任务输出核对记录摘要，校验提交、版本映射、文件集合与每个包的 SHA-256，直接上传已验证的文件。每个插件版本使用独立标签 `<pluginId>-v<version>`，例如：
 
 ```text
 https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.5/folia-lyrics-skin-1.0.5.echomod

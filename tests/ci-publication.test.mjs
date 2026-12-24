@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 import { mkdtemp, mkdir, cp, readFile, writeFile, rm } from 'node:fs/promises';
 import { buildPluginArchive } from '../packages/tools/packages.mjs';
 import { publicationEntry, releaseLocation } from '../packages/tools/index.mjs';
-import { publishPackages } from '../scripts/publish-plugin-packages.mjs';
+import { preparePublication, publishPackages } from '../scripts/publish-plugin-packages.mjs';
 import { GitHubPluginReleases, digest } from '../scripts/github-plugin-releases.mjs';
 
 const execute = promisify(execFile);
@@ -135,8 +135,11 @@ async function fixture(t) {
     throw Error(`Unexpected API request ${url}`);
   };
   const releases = new GitHubPluginReleases(config.repository, { token: 'test-only', fetcher });
-  const publish = (versions, commit = head) =>
-    publishPackages(root, { versions, expectedCommit: commit, releases, fetcher });
+  const publish = async (versions, commit = head) => {
+    const options = { versions, expectedCommit: commit, releases, fetcher };
+    const receiptHash = await preparePublication(root, options);
+    return publishPackages(root, { ...options, receiptHash });
+  };
   const pushed = async (file, ref = 'main') =>
     (
       await execute('git', ['--git-dir', remote, 'show', `${ref}:${file}`], {
@@ -144,7 +147,21 @@ async function fixture(t) {
         maxBuffer: 4 * 1024 * 1024,
       })
     ).stdout;
-  return { root, remote, git, head, sourceFile, artifact, records, events, state, publish, pushed };
+  return {
+    root,
+    remote,
+    git,
+    head,
+    sourceFile,
+    artifact,
+    records,
+    events,
+    state,
+    publish,
+    pushed,
+    releases,
+    fetcher,
+  };
 }
 
 test('first theme release keeps the indexed locator and only writes verified metadata', async (t) => {
@@ -375,4 +392,31 @@ test('a pre-existing tag on another commit is never reused or moved', async () =
     /another commit/,
   );
   assert.deepEqual(requests, ['GET', 'GET']);
+});
+
+test('release only accepts the exact verified files, commit and versions without rebuilding', async (t) => {
+  const { root, head, events, records, releases, fetcher } = await fixture(t);
+  const versions = { 'spectrum-visualizer': '1.0.1' };
+  const options = { versions, expectedCommit: head, releases, fetcher };
+  const receiptHash = await preparePublication(root, options);
+  const publish = (overrides = {}) =>
+    publishPackages(root, { ...options, receiptHash, ...overrides });
+  await assert.rejects(publish({ receiptHash: '0'.repeat(64) }), /receipt digest/);
+  await assert.rejects(publish({ versions: {} }), /release versions/);
+  await assert.rejects(publish({ expectedCommit: '0'.repeat(40) }), /checkout differs/);
+  const file = path.join(root, 'build/plugin-candidates/spectrum-visualizer-1.0.1.echomod');
+  const bytes = await readFile(file);
+  await writeFile(file, Buffer.from('corrupt'));
+  await assert.rejects(publish(), /package digest/);
+  assert.equal(events.length, 0);
+  await writeFile(file, bytes);
+  const old = process.env.ECHO_QSB;
+  try {
+    process.env.ECHO_QSB = path.join(root, 'no-qt-installed');
+    await publish();
+  } finally {
+    if (old === undefined) delete process.env.ECHO_QSB;
+    else process.env.ECHO_QSB = old;
+  }
+  assert.deepEqual(records.get('spectrum-visualizer-v1.0.1').bytes, bytes);
 });

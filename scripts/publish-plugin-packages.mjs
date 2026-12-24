@@ -11,16 +11,11 @@ import {
   mkdtemp,
   rm,
   copyFile,
-  access,
   realpath,
   stat,
 } from 'node:fs/promises';
 import * as prettier from 'prettier';
-import {
-  localPackages,
-  buildPluginArchive,
-  validateManifest,
-} from '../packages/tools/packages.mjs';
+import { localPackages } from '../packages/tools/packages.mjs';
 import {
   publicationEntry,
   readIndex,
@@ -28,34 +23,14 @@ import {
   parsePublication,
   downloadPublication,
 } from '../packages/tools/index.mjs';
-import { readJson, rangeContains } from '../packages/tools/contract.mjs';
-import { GitHubPluginReleases } from './github-plugin-releases.mjs';
+import { readJson } from '../packages/tools/contract.mjs';
+import { planPlugins, buildTarget } from './plugin-plan.mjs';
+import { GitHubPluginReleases, digest } from './github-plugin-releases.mjs';
 
 const execute = promisify(execFile);
-async function exists(file) {
-  try {
-    await access(file);
-    return true;
-  } catch (error) {
-    if (error.code === 'ENOENT') return false;
-    throw error;
-  }
-}
-
-export async function publishPackages(
-  root,
-  { versions, expectedCommit, releases, fetcher = fetch },
-) {
-  root = await realpath(root);
+async function checkout(root, expectedCommit) {
   if (!/^[a-f0-9]{40}$/.test(expectedCommit ?? ''))
     throw Error('Publication requires the tested source commit');
-  if (
-    !versions ||
-    typeof versions !== 'object' ||
-    Array.isArray(versions) ||
-    Object.keys(versions).length > 128
-  )
-    throw Error('Publication requires an explicit plugin/version map');
   const git = async (...args) =>
     (
       await execute('git', args, {
@@ -74,18 +49,20 @@ export async function publishPackages(
       throw Error('main advanced after this build; run the workflow on the latest commit');
   };
   await checkRemote();
-  const config = await readJson(path.join(root, 'echo-plugin.build.json'));
-  const sources = await localPackages(root);
-  const index = await readIndex(root, config.repository);
-  releases ??= new GitHubPluginReleases(config.repository, { fetcher });
-  // Migration uses the original bytes of every tracked historical package.
-  // Files leave the current tree only after ALL assets are publicly downloadable.
   const legacy = (await git('ls-files', 'artifacts/*.echomod')).split('\n').filter(Boolean);
-  const output = path.join(root, 'build/published-plugins');
+  return { git, checkRemote, legacy };
+}
+
+export async function preparePublication(root, { versions, expectedCommit, fetcher = fetch }) {
+  root = await realpath(root);
+  const { legacy } = await checkout(root, expectedCommit);
+  const { targets, config, sources } = await planPlugins(root, versions);
+  const index = await readIndex(root, config.repository);
+  const output = path.join(root, 'build/plugin-candidates');
   await mkdir(output, { recursive: true });
   const temporary = await mkdtemp(path.join(root, 'build/release-publication-'));
   const items = new Map();
-  const metadata = new Map();
+
   async function candidate(file) {
     const publication = await publicationEntry(file, { artifact: 'temporary.echomod' });
     const location = releaseLocation(config.repository, publication);
@@ -93,11 +70,8 @@ export async function publishPackages(
     const item = {
       ...location,
       id: publication.id,
-      version: publication.version,
       file,
       sha256: publication.distribution.sha256,
-      size: (await stat(file)).size,
-      commit: expectedCommit,
       publication,
     };
     const previous = items.get(item.tag);
@@ -135,10 +109,6 @@ export async function publishPackages(
             legacy.includes(artifact)
           ) {
             previous = await publicationEntry(path.join(root, artifact), { artifact });
-            metadata.set(
-              path.join(source.source, 'manifest.json'),
-              items.get(releaseLocation(config.repository, authored).tag).publication,
-            );
           } else if (artifact === releaseLocation(config.repository, authored).artifact) {
             const bytes = await downloadPublication(
               resolved.artifactUrl,
@@ -154,28 +124,88 @@ export async function publishPackages(
         }
       }
     }
-    for (const [id, version] of Object.entries(versions)) {
-      const source = sources.find((value) => value.manifest.id === id);
-      if (!source) throw Error(`Not a local official plugin: ${id}`);
-      await validateManifest({ ...source.manifest, version });
-      if (!rangeContains(`>=${source.manifest.version}`, version))
-        throw Error(`Publication cannot downgrade ${id}`);
-      if (
-        (config.nativeShaderPlugins ?? []).includes(id) &&
-        (!process.env.ECHO_NATIVE_SHADER_PACKS ||
-          !(await exists(path.resolve(process.env.ECHO_NATIVE_SHADER_PACKS, id, 'index.json'))))
-      )
-        throw Error(`Publication requires the complete native shader bundle for ${id}`);
-      const built = await buildPluginArchive(source.source, temporary, { version });
+    for (const target of targets) {
+      if (!target.selected) continue;
+      const { id, version } = target;
+      const previous = await readJson(path.join(target.source, 'manifest.json'));
+      const built = await buildTarget(target, temporary);
       // Same-version publication cannot replace the already advertised bytes.
       if (
-        version === source.manifest.version &&
-        source.manifest.distribution &&
-        built.sha256 !== source.manifest.distribution.sha256
+        version === previous.version &&
+        previous.distribution &&
+        built.sha256 !== previous.distribution.sha256
       )
         throw Error(`Published package ${id}-${version} differs; choose a new version`);
-      const item = await candidate(built.file);
-      metadata.set(path.join(source.source, 'manifest.json'), item.publication);
+      await candidate(built.file);
+    }
+    for (const item of items.values()) await copyFile(item.file, path.join(output, item.name));
+    // Only this digest crosses the job boundary through Actions outputs.
+    const receipt = JSON.stringify({
+      commit: expectedCommit,
+      versions,
+      publications: [...items.values()].map((item) => item.publication),
+    });
+    await writeFile(path.join(output, 'verified.json'), receipt);
+    return digest(receipt);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}
+
+export async function publishPackages(
+  root,
+  { versions, expectedCommit, receiptHash, releases, fetcher = fetch },
+) {
+  root = await realpath(root);
+  const { git, checkRemote, legacy } = await checkout(root, expectedCommit);
+  const config = await readJson(path.join(root, 'echo-plugin.build.json'));
+  const sources = await localPackages(root);
+  const input = path.join(root, 'build/plugin-candidates');
+  const bytes = await readFile(path.join(input, 'verified.json'));
+  if (digest(bytes) !== receiptHash) throw Error('Candidate receipt digest mismatch');
+  const receipt = JSON.parse(bytes);
+  if (receipt.commit !== expectedCommit || !isDeepStrictEqual(receipt.versions, versions))
+    throw Error('Candidate commit or release versions differ');
+  const expected = new Set(legacy.map((file) => path.basename(file)));
+  for (const [id, version] of Object.entries(versions))
+    expected.add(releaseLocation(config.repository, { id, version }).name);
+  const items = new Map();
+  for (const publication of receipt.publications) {
+    const { id, version, distribution } = publication;
+    const location = releaseLocation(config.repository, publication);
+    if (
+      !expected.delete(location.name) ||
+      location.artifact !== distribution.artifact ||
+      !sources.some((source) => source.manifest.id === id)
+    )
+      throw Error('Unexpected candidate: ' + location.name);
+    const file = path.join(input, location.name);
+    const sha256 = digest(await readFile(file));
+    if (sha256 !== distribution.sha256)
+      throw Error('Candidate package digest mismatch: ' + location.name);
+    items.set(location.tag, {
+      ...location,
+      id,
+      version,
+      file,
+      sha256,
+      size: (await stat(file)).size,
+      commit: expectedCommit,
+      publication,
+    });
+  }
+  if (expected.size) throw Error('Missing candidates: ' + [...expected].join(', '));
+  const metadata = new Map();
+  for (const source of sources) {
+    const { id, version, distribution } = await readJson(path.join(source.source, 'manifest.json'));
+    const selected = Object.hasOwn(versions, id);
+    if (!selected && !legacy.includes(distribution?.artifact)) continue;
+    const location = releaseLocation(config.repository, {
+      id,
+      version: selected ? versions[id] : version,
+    });
+    metadata.set(path.join(source.source, 'manifest.json'), items.get(location.tag).publication);
+    if (selected) {
       const configFile = path.join(source.source, 'plugin.config.json');
       const build = await readJson(configFile);
       if (Object.hasOwn(build, 'pendingRequirements') || Object.hasOwn(build, 'pendingChangelog')) {
@@ -185,54 +215,55 @@ export async function publishPackages(
         metadata.set(configFile, build);
       }
     }
-    if (!items.size)
-      return { changed: false, commit: expectedCommit, plugins: [], artifacts: [], migrated: 0 };
-    // Preflight the complete batch before creating or changing any release.
-    for (const item of items.values()) item.inspected = await releases.inspect(item);
-    await checkRemote();
-    for (const item of items.values()) await releases.publish(item, item.inspected);
-    await checkRemote();
-    const paths = [];
-    for (const [file, value] of metadata) {
-      const body = await prettier.format(JSON.stringify(value), {
-        ...(await prettier.resolveConfig(file)),
-        parser: 'json',
-      });
-      await writeFile(file, body);
-      paths.push(path.relative(root, file));
-    }
-    for (const item of items.values()) await copyFile(item.file, path.join(output, item.name));
-    if (legacy.length) await git('rm', '--', ...legacy);
-    if (paths.length) await git('add', '--', ...paths);
-    const changed = Boolean(await git('diff', '--cached', '--name-only'));
-    if (changed) {
-      await git(
-        '-c',
-        'user.name=github-actions[bot]',
-        '-c',
-        'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-        'commit',
-        '-m',
-        'chore(plugins): publish GitHub Release package manifests',
-      );
-      // A stale push is rejected; public immutable assets remain reusable on retry.
-      await git('push', 'origin', 'HEAD:refs/heads/main');
-    }
-    const commit = await git('rev-parse', 'HEAD');
-    const remote = await git('ls-remote', 'origin', 'refs/heads/main');
-    if (remote.split(/\s/)[0] !== commit)
-      throw Error('Published commit did not become the remote main');
-    for (const item of items.values()) await releases.verify(item);
-    return {
-      changed,
-      commit,
-      plugins: [...new Set([...items.values()].map((item) => item.id))],
-      artifacts: [...items.values()].map((item) => path.join(output, item.name)),
-      migrated: legacy.length,
-    };
-  } finally {
-    await rm(temporary, { recursive: true, force: true });
   }
+  const output = path.join(root, 'build/published-plugins');
+  await mkdir(output, { recursive: true });
+  releases ??= new GitHubPluginReleases(config.repository, { fetcher });
+  if (!items.size)
+    return { changed: false, commit: expectedCommit, plugins: [], artifacts: [], migrated: 0 };
+  // Preflight the complete batch before creating or changing any release.
+  for (const item of items.values()) item.inspected = await releases.inspect(item);
+  await checkRemote();
+  for (const item of items.values()) await releases.publish(item, item.inspected);
+  await checkRemote();
+  const paths = [];
+  for (const [file, value] of metadata) {
+    const body = await prettier.format(JSON.stringify(value), {
+      ...(await prettier.resolveConfig(file)),
+      parser: 'json',
+    });
+    await writeFile(file, body);
+    paths.push(path.relative(root, file));
+  }
+  for (const item of items.values()) await copyFile(item.file, path.join(output, item.name));
+  if (legacy.length) await git('rm', '--', ...legacy);
+  if (paths.length) await git('add', '--', ...paths);
+  const changed = Boolean(await git('diff', '--cached', '--name-only'));
+  if (changed) {
+    await git(
+      '-c',
+      'user.name=github-actions[bot]',
+      '-c',
+      'user.email=41898282+github-actions[bot]@users.noreply.github.com',
+      'commit',
+      '-m',
+      'chore(plugins): publish GitHub Release package manifests',
+    );
+    // A stale push is rejected; public immutable assets remain reusable on retry.
+    await git('push', 'origin', 'HEAD:refs/heads/main');
+  }
+  const commit = await git('rev-parse', 'HEAD');
+  const remote = await git('ls-remote', 'origin', 'refs/heads/main');
+  if (remote.split(/\s/)[0] !== commit)
+    throw Error('Published commit did not become the remote main');
+  for (const item of items.values()) await releases.verify(item);
+  return {
+    changed,
+    commit,
+    plugins: [...new Set([...items.values()].map((item) => item.id))],
+    artifacts: [...items.values()].map((item) => path.join(output, item.name)),
+    migrated: legacy.length,
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
@@ -245,6 +276,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const result = await publishPackages(process.cwd(), {
     versions: JSON.parse(process.env.PLUGIN_RELEASE_VERSIONS ?? '{}'),
     expectedCommit: process.env.GITHUB_SHA,
+    receiptHash: process.env.CANDIDATE_RECEIPT,
   });
   console.info(JSON.stringify(result));
   if (process.env.GITHUB_OUTPUT)

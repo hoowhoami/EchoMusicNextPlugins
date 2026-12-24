@@ -1,0 +1,25 @@
+name: Set up native shader pack tool
+description: Reuse the platform executable with its matching Qt SDK and sources
+runs:
+  using: composite
+  steps:
+    - id: tool
+      shell: bash
+      run: |
+        binary=build/shader-tool/echo-plugin-shader-pack
+        if [[ "$RUNNER_OS" == "Windows" ]]; then
+          binary=build/shader-tool/Release/echo-plugin-shader-pack.exe
+        fi
+        echo "binary=$binary" >> "$GITHUB_OUTPUT"
+        echo "qt=$(qtpaths --query QT_VERSION)" >> "$GITHUB_OUTPUT"
+        echo "ECHO_SHADER_PACK_TOOL=$GITHUB_WORKSPACE/$binary" >> "$GITHUB_ENV"
+    - uses: actions/cache@v4
+      id: cache
+      with:
+        path: ${{ steps.tool.outputs.binary }}
+        key: shader-tool-${{ runner.os }}-${{ runner.arch }}-${{ steps.tool.outputs.qt }}-${{ hashFiles('packages/tools/native/shader-pack/**', '.github/actions/shader-tool/action.yml', '.github/actions/setup-qt/action.yml') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(qtpaths --query QT_INSTALL_PREFIX)"
+        cmake --build build/shader-tool --config Release --parallel 4

@@ -13,12 +13,18 @@ runs:
         if (!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(qtVersion)) throw Error('Invalid SDK Qt version');
         appendFileSync(process.env.GITHUB_OUTPUT, `version=${qtVersion}\n`);
         JS
-    - uses: actions/setup-python@v6
+    - uses: actions/cache@v4
       if: runner.os == 'Windows'
+      id: windows-qt
+      with:
+        path: build/ci-qt
+        key: qt-msvc2022-${{ runner.arch }}-${{ steps.contract.outputs.version }}-${{ hashFiles('.github/actions/setup-qt/action.yml', 'scripts/qt_download.py') }}
+    - uses: actions/setup-python@v6
+      if: runner.os == 'Windows' && steps.windows-qt.outputs.cache-hit != 'true'
       with:
         python-version: '3.12'
     - name: Install Windows Qt SDK
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.windows-qt.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
         $qtVersion = '${{ steps.contract.outputs.version }}'
@@ -26,6 +32,11 @@ runs:
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         python "$env:GITHUB_WORKSPACE/scripts/qt_download.py" install-qt windows desktop $qtVersion win64_msvc2022_64 --outputdir "$env:GITHUB_WORKSPACE/build/ci-qt" --modules qtshadertools --base https://download.qt.io --timeout 30
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    - name: Verify and export Windows Qt SDK
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $qtVersion = '${{ steps.contract.outputs.version }}'
         $prefix = Join-Path $env:GITHUB_WORKSPACE "build/ci-qt/$qtVersion/msvc2022_64"
         $installedVersion = & "$prefix/bin/qmake.exe" -query QT_VERSION
         if ($LASTEXITCODE -ne 0 -or $installedVersion.Trim() -ne $qtVersion) { throw 'Qt SDK version mismatch' }
@@ -39,3 +50,5 @@ runs:
       with:
         version: ${{ steps.contract.outputs.version }}
         modules: 'qtshadertools'
+        cache: true
+        cache-key-prefix: qt-${{ runner.os }}-${{ runner.arch }}-${{ steps.contract.outputs.version }}-${{ hashFiles('.github/actions/setup-qt/action.yml') }}

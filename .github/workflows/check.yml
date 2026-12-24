@@ -10,29 +10,51 @@ on:
         description: New plugin versions as JSON; {} only migrates existing Git packages
         type: string
         default: '{}'
+      full_check:
+        description: Check all official plugins on all platforms (automatic for an empty version map)
+        type: boolean
+        default: false
+env:
+  PLUGIN_RELEASE_VERSIONS: ${{ inputs.plugin_versions }}
+  FULL_CHECK: ${{ inputs.full_check }}
 concurrency:
   group: plugin-packages-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-22.04
+    outputs:
+      platforms: ${{ steps.plan.outputs.platforms }}
+      native: ${{ steps.plan.outputs.native }}
+      qt: ${{ steps.plan.outputs.qt }}
+      full: ${{ steps.plan.outputs.full }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - id: plan
+        run: node scripts/plugin-ci.mjs plan
+      - run: npm run check
   shader-packs:
+    needs: plan
+    if: needs.plan.outputs.native == 'true'
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: windows-2022
             backend: windows
-            tool: Release/echo-plugin-shader-pack.exe
           - os: macos-15
             backend: macos
-            tool: echo-plugin-shader-pack
           - os: ubuntu-22.04
             backend: linux
-            tool: echo-plugin-shader-pack
     runs-on: ${{ matrix.os }}
     env:
-      ECHO_SHADER_PACK_TOOL: ${{ github.workspace }}/build/shader-tool/${{ matrix.tool }}
       MACOSX_DEPLOYMENT_TARGET: '14.4'
     steps:
       - uses: actions/checkout@v5
@@ -59,22 +81,16 @@ jobs:
           if (!$compiler) { throw 'Windows SDK FXC compiler is required' }
           "ECHO_FXC=$($compiler.FullName)" >> $env:GITHUB_ENV
       - run: npm ci --ignore-scripts
-      - name: Build the Qt shader pack tool
-        shell: bash
-        run: |
-          cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(qtpaths --query QT_INSTALL_PREFIX)"
-          cmake --build build/shader-tool --config Release --parallel 4
-      - run: node scripts/precompile-plugin-shaders.mjs stage plugins/folia-lyrics-skin --backend ${{ matrix.backend }} --out build/native-${{ matrix.backend }}
+      - uses: ./.github/actions/shader-tool
+      - run: node scripts/plugin-ci.mjs stage ${{ matrix.backend }}
       - uses: actions/upload-artifact@v4
         with:
-          name: folia-native-${{ matrix.backend }}
+          name: native-${{ matrix.backend }}
           path: build/native-${{ matrix.backend }}
           if-no-files-found: error
   merge-shaders:
     needs: shader-packs
     runs-on: ubuntu-22.04
-    env:
-      ECHO_SHADER_PACK_TOOL: ${{ github.workspace }}/build/shader-tool/echo-plugin-shader-pack
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
@@ -82,95 +98,98 @@ jobs:
           node-version: '24'
           cache: npm
       - uses: ./.github/actions/setup-qt
+      - uses: ./.github/actions/shader-tool
       - run: npm ci --ignore-scripts
-      - shell: bash
-        run: |
-          cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(qtpaths --query QT_INSTALL_PREFIX)"
-          cmake --build build/shader-tool --config Release --parallel 4
       - uses: actions/download-artifact@v4
         with:
-          pattern: folia-native-*
-          path: build/native-stages
-      - run: node scripts/precompile-plugin-shaders.mjs merge --windows build/native-stages/folia-native-windows --macos build/native-stages/folia-native-macos --linux build/native-stages/folia-native-linux --out build/portable-packs/folia-lyrics-skin
+          pattern: native-*
+          path: build
+      - run: node scripts/plugin-ci.mjs merge
       - uses: actions/upload-artifact@v4
         with:
-          name: folia-precompiled-shaders
+          name: precompiled-shaders
           path: build/portable-packs
           if-no-files-found: error
   check:
-    needs: merge-shaders
-    env:
-      ECHO_NATIVE_SHADER_PACKS: ${{ github.workspace }}/build/portable-packs
+    needs: [plan, merge-shaders]
+    # A skipped native stage is valid only for a plan without native shaders.
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.merge-shaders.result == 'success' ||
+       (needs.plan.outputs.native == 'false' && needs.merge-shaders.result == 'skipped'))
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, macos-15, windows-2022]
+        os: ${{ fromJSON(needs.plan.outputs.platforms) }}
     runs-on: ${{ matrix.os }}
+    env:
+      ECHO_NATIVE_SHADER_PACKS: ${{ github.workspace }}/build/portable-packs
+      NATIVE_ONLY: ${{ needs.plan.outputs.full == 'false' && matrix.os != 'ubuntu-22.04' }}
+      PREPARE_RELEASE: ${{ inputs.publish && github.ref == 'refs/heads/main' && matrix.os == 'ubuntu-22.04' }}
+    outputs:
+      receipt: ${{ steps.build.outputs.receipt }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - uses: ./.github/actions/setup-qt
+      - if: needs.plan.outputs.qt == 'true'
+        uses: ./.github/actions/setup-qt
+      - if: needs.plan.outputs.native == 'true'
+        uses: ./.github/actions/shader-tool
       - run: npm ci --ignore-scripts
-      - uses: actions/download-artifact@v4
+      - if: needs.plan.outputs.native == 'true'
+        uses: actions/download-artifact@v4
         with:
-          name: folia-precompiled-shaders
+          name: precompiled-shaders
           path: build/portable-packs
-      - name: Build the native shader import verifier
-        shell: bash
-        run: |
-          cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(qtpaths --query QT_INSTALL_PREFIX)"
-          cmake --build build/shader-tool --config Release --parallel 4
-          if [[ "$RUNNER_OS" == "Windows" ]]; then
-            echo "ECHO_SHADER_PACK_TOOL=$GITHUB_WORKSPACE/build/shader-tool/Release/echo-plugin-shader-pack.exe" >> "$GITHUB_ENV"
-          else
-            echo "ECHO_SHADER_PACK_TOOL=$GITHUB_WORKSPACE/build/shader-tool/echo-plugin-shader-pack" >> "$GITHUB_ENV"
-          fi
-      - run: npm run check
-      - run: npm test
-      - run: npm run build
-      - run: npm run check:published:official
+      - if: needs.plan.outputs.full == 'true' && runner.os != 'Linux'
+        run: npm run check
+      - if: needs.plan.outputs.full == 'true'
+        run: npm test
+      - id: build
+        run: node scripts/plugin-ci.mjs build
+      - if: needs.plan.outputs.full == 'true'
+        run: npm run check:published:official
         env:
           PLUGIN_RELEASE_VERSIONS: ${{ inputs.publish && github.ref == 'refs/heads/main' && inputs.plugin_versions || '{}' }}
-      - uses: actions/upload-artifact@v4
+      - if: env.PREPARE_RELEASE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-release
+          path: build/plugin-candidates
+          if-no-files-found: error
+      - if: env.PREPARE_RELEASE != 'true' || needs.plan.outputs.full == 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: candidate-plugins-${{ matrix.os }}
           path: dist/*.echomod
-          if-no-files-found: error
+          if-no-files-found: ignore
   publish:
     needs: check
-    if: inputs.publish && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && inputs.publish && github.ref == 'refs/heads/main' &&
+      needs.check.result == 'success'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
-    env:
-      ECHO_NATIVE_SHADER_PACKS: ${{ github.workspace }}/build/portable-packs
-      ECHO_SHADER_PACK_TOOL: ${{ github.workspace }}/build/shader-tool/echo-plugin-shader-pack
-      PLUGIN_RELEASE_VERSIONS: ${{ inputs.plugin_versions }}
-      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-        with:
-          ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - uses: ./.github/actions/setup-qt
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@v4
         with:
-          name: folia-precompiled-shaders
-          path: build/portable-packs
-      - name: Build the native shader publication verifier
-        shell: bash
-        run: |
-          cmake -S packages/tools/native/shader-pack -B build/shader-tool -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(qtpaths --query QT_INSTALL_PREFIX)"
-          cmake --build build/shader-tool --config Release --parallel 4
+          name: verified-release
+          path: build/plugin-candidates
       - name: Publish Release assets and matching manifests
         id: publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RECEIPT: ${{ needs.check.outputs.receipt }}
         run: npm run publish:ci
       - uses: actions/upload-artifact@v4
         if: steps.publication.outputs.count != '0'
