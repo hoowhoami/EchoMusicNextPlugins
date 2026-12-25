@@ -1,10 +1,7 @@
 {
   "schemaVersion": 2,
   "plugins": [
-    {
-      "id": "spectrum-visualizer",
-      "path": "plugins/spectrum-visualizer"
-    },
+    { "id": "spectrum-visualizer", "path": "plugins/spectrum-visualizer" },
     {
       "id": "cloud-priority",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
@@ -30,44 +27,23 @@
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/local-music"
     },
-    {
-      "id": "dynamic-themes",
-      "path": "plugins/dynamic-themes"
-    },
-    {
-      "id": "liquid-glass",
-      "path": "plugins/liquid-glass"
-    },
-    {
-      "id": "webdav-backup",
-      "path": "plugins/webdav-backup"
-    },
+    { "id": "dynamic-themes", "path": "plugins/dynamic-themes" },
+    { "id": "liquid-glass", "path": "plugins/liquid-glass" },
+    { "id": "webdav-backup", "path": "plugins/webdav-backup" },
     {
       "id": "apple-music-style",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/apple-music-style"
     },
-    {
-      "id": "folia-lyrics-skin",
-      "path": "plugins/folia-lyrics-skin"
-    },
-    {
-      "id": "tingfm-radio",
-      "repo": "https://github.com/EchoMusic-org/next-tingfm-radio"
-    },
+    { "id": "folia-lyrics-skin", "path": "plugins/folia-lyrics-skin" },
+    { "id": "tingfm-radio", "repo": "https://github.com/EchoMusic-org/next-tingfm-radio" },
     {
       "id": "miaomiao-tools",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/miaomiao-tools"
     },
-    {
-      "id": "lyrics-bridge",
-      "repo": "https://github.com/EchoMusic-org/next-Lyrics-bridge"
-    },
-    {
-      "id": "ximalaya-fm",
-      "repo": "https://github.com/EchoMusic-org/next-ximalaya-fm"
-    },
+    { "id": "lyrics-bridge", "repo": "https://github.com/EchoMusic-org/next-Lyrics-bridge" },
+    { "id": "ximalaya-fm", "repo": "https://github.com/EchoMusic-org/next-ximalaya-fm" },
     {
       "id": "github-accelerate",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
@@ -78,19 +54,13 @@
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/music-share-plus"
     },
-    {
-      "id": "echo-fantasy-theme",
-      "repo": "https://github.com/yda0412/Echo-fantasy"
-    },
+    { "id": "echo-fantasy-theme", "repo": "https://github.com/yda0412/Echo-fantasy" },
     {
       "id": "webdav-music",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/webdav-music"
     },
-    {
-      "id": "huawei-music-theme",
-      "repo": "https://github.com/mingliangsky/mingliangsky"
-    },
+    { "id": "huawei-music-theme", "repo": "https://github.com/mingliangsky/mingliangsky" },
     {
       "id": "echo-remote-win",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
@@ -100,6 +70,7 @@
       "id": "ai-picks",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/ai-picks"
-    }
+    },
+    { "id": "xiaomi-cast", "path": "plugins/xiaomi-cast" }
   ]
 }

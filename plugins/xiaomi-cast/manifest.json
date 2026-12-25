@@ -34,5 +34,9 @@
   },
   "capabilities": ["localFiles", "process", "remoteOutput", "remoteDirect"],
   "contexts": ["main"],
-  "tags": ["小米", "音箱", "投放"]
+  "tags": ["小米", "音箱", "投放"],
+  "distribution": {
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.0/xiaomi-cast-1.0.0.echomod",
+    "sha256": "f9825344ae9c7fb9ab52ce6016c8be071e9d4f0bb057669b20e8f04a24b7cd66"
+  }
 }
