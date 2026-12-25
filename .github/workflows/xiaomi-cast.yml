@@ -1,0 +1,31 @@
+name: Build Xiaomi Cast
+on: workflow_dispatch
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          [windows-2022, windows-11-arm, macos-26, macos-26-intel, ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: rustup toolchain install stable --profile minimal
+      - run: rustup override set stable
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/xiaomi-cast.test.mjs
+      - run: cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir build/xiaomi-cast
+      - run: npm run build:xiaomi-cast
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaomi-cast-${{ runner.os }}-${{ runner.arch }}
+          path: dist/xiaomi-cast-*.echomod
+          if-no-files-found: error

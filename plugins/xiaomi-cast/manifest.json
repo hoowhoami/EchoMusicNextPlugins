@@ -1,0 +1,35 @@
+{
+  "format": "echomod",
+  "schemaVersion": 1,
+  "id": "xiaomi-cast",
+  "name": "小爱音箱",
+  "version": "1.0.0",
+  "description": "扫码登录小米账号，在播放器的投放菜单中选择小爱音箱。支持自动、局域网中转和公网直链。",
+  "author": "EchoMusicNext contributors",
+  "license": "GPL-3.0-only",
+  "kind": "qml-js",
+  "icon": "icon.svg",
+  "entry": "entry.mjs",
+  "requires": {
+    "hostVersion": ">=0.1.17",
+    "sdkVersion": ">=1.0.0 <2.0.0",
+    "features": [
+      "lifecycle",
+      "operations",
+      "commands",
+      "storage",
+      "files.references",
+      "files.io",
+      "timers",
+      "ui.settings",
+      "ui.state",
+      "process.launch",
+      "process.messages",
+      "playback.remoteOutput",
+      "manifest.platforms"
+    ]
+  },
+  "capabilities": ["localFiles", "process", "remoteOutput", "remoteDirect"],
+  "contexts": ["main"],
+  "tags": ["小米", "音箱", "投放"]
+}

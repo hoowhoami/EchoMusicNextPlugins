@@ -882,6 +882,8 @@ declare module 'echo:plugin-sdk' {
     | 'webServer'
     | 'windows'
     | 'process'
+    | 'remoteOutput'
+    | 'remoteDirect'
     | 'serverIntercept'
     | 'kugouAuth'
     | 'clipboardRead'
@@ -919,6 +921,8 @@ declare module 'echo:plugin-sdk' {
     request(capability: ResourceCapability, purpose?: string): EchoPluginOperation<boolean>;
   }
   export interface ProcessLaunchOptions {
+    /** Opt in to bounded, newline-delimited JSON objects over private stdin/stdout. */
+    messages?: boolean;
     /** Package-relative executable. Windows: .exe/.com; Unix: executable permission. */
     executable: string;
     args?: string[];
@@ -938,6 +942,8 @@ declare module 'echo:plugin-sdk' {
     readonly running: PluginProcessInfo[];
     readonly changed: QtSignal;
     readonly exited: QtSignal<[process: PluginProcessInfo]>;
+    readonly message: QtSignal<[id: string, message: Record<string, JsonValue>]>;
+    send(id: string, message: Record<string, JsonValue>): boolean;
     readonly drained: QtSignal;
     launch(options: ProcessLaunchOptions): EchoPluginOperation<PluginProcessInfo>;
     /** Scope-owned opaque id, never an arbitrary system pid. Cancelling the wait does not undo termination. */
@@ -1399,7 +1405,60 @@ declare module 'echo:plugin-sdk' {
     readonly revision: string;
     readonly track: PluginTrack;
   }
+  export interface RemoteDevice {
+    id: string;
+    title: string;
+    detail?: string;
+    /** Short, plain text source tag. Defaults to the plugin name. */
+    sourceLabel?: string;
+    /** Preferred tag tint (#RRGGBB). The host adapts it to the active theme. */
+    sourceColor?: string;
+    /** IPv4 address of the only allowed recipient of the temporary LAN URL. */
+    address?: string;
+    /** Prefer an original HTTP(S) catalog link with remoteDirect permission.
+     * Provide address to relay ineligible sources. Relay seeking applies only while relaying. */
+    direct?: boolean;
+    seek?: 'none' | 'native' | 'relay';
+    /** Catalog quality ceiling. 0 = standard, 1 = higher, 2 = FLAC, 6 = unrestricted. */
+    maxQuality?: number;
+    /** Accepted online catalog file extensions, e.g. ['mp3', 'flac'].
+     * Omit to allow all formats. The host tries compatible backups before lower qualities. */
+    audioFormats?: string[];
+  }
+  export interface RemoteCommand {
+    action:
+      'connect' | 'load' | 'play' | 'pause' | 'seek' | 'volume' | 'stop' | 'disconnect' | 'refresh';
+    device?: string;
+    session?: string;
+    generation?: string;
+    url?: string;
+    durationMs?: number;
+    positionMs?: number;
+    playing?: boolean;
+    volume?: number;
+  }
+  export interface RemoteEvent {
+    event:
+      | 'connected'
+      | 'ready'
+      | 'state'
+      | 'volume'
+      | 'seeked'
+      | 'ended'
+      | 'disconnected'
+      | 'error'
+      | 'stopped';
+    session: string;
+    generation: string;
+    playing?: boolean;
+    volume?: number;
+    positionMs?: number;
+    message?: string;
+  }
   export interface EchoPluginPlayer {
+    readonly remoteCommand: QtSignal<[command: RemoteCommand]>;
+    setRemoteDevices(devices: RemoteDevice[]): EchoPluginOperation<boolean>;
+    reportRemoteEvent(event: RemoteEvent): boolean;
     /** Same data as snapshot.track. Updated on source revision or track metadata changes. */
     readonly currentTrack: PluginTrack;
     readonly playMode: number;
