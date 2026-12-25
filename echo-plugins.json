@@ -95,6 +95,11 @@
       "id": "echo-remote-win",
       "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
       "path": "plugins/echo-remote-win"
+    },
+    {
+      "id": "ai-picks",
+      "repo": "https://github.com/oneday5799/EchoMusicNextPlugins",
+      "path": "plugins/ai-picks"
     }
   ]
 }
