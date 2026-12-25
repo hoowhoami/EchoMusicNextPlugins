@@ -4,6 +4,15 @@ async function useHost() {
   const page = await awaitOperation(
     c.ui.navigation.navigate({ name: 'search', query: { q: 'Echo', tab: 'song' } }),
   );
+  if (c.ui.navigation.available().includes('song-comments')) {
+    await awaitOperation(
+      c.ui.navigation.navigate({
+        name: 'song-comments',
+        resourceId: '123',
+        query: { type: 'music', mixSongId: '123' },
+      }),
+    );
+  }
   const canBack: boolean = page.canGoBack;
   const network = await awaitOperation(
     c.settings.update('network', {

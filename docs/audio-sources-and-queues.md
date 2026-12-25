@@ -82,6 +82,8 @@ awaitOperation(
 );
 ```
 
+已知酷狗歌曲版本号时，在曲目顶层传入 `songId`（十进制 MixSongID 字符串）。即使 `id` 使用 `kugou:<hash>` 这样的自定义标识，宿主也能按 `songId` 合并和移除本机与云端的最近播放记录。未知时可省略，勿填插件私有编号。`data` 内的同名字段不参与匹配。
+
 曲库曲目提供稳定 `id/hash`，可选 `title/artist/album/cover/albumId/songId/durationMs/data`；ID 数字使用十进制字符串。自定义曲目不提供 hash，改用 `sourceId`，由音源解析器取址。宿主为自定义曲目和 sourceId 增加插件内部身份，回读后可原样再次入队；`data` 是一并持久化和传给解析器的有界 JSON 对象，不要在其中放临时流地址或凭证。不会保存解析结果中的临时流 URL。一次提交最多 10000 条、JSON 4MiB。
 
 `play(key,index)` 在指定宿主队列开始播放；`append(key, tracks, placement)` 支持 `last`（普通追加）、`next`（插入候播头）与 `after`（候播尾）。`remove(key,revision,index)`、`move(key,revision,from,to)`、`clear(key,revision)` 使用快照的 revision。命令执行前若队列被替换/移除或行序发生变化，返回 `StaleQueue`，应重新读取快照，而不是盲目重试旧索引。账号切换、scope结束与调用者取消也会阻止排队命令。

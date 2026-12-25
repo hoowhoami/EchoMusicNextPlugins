@@ -19,6 +19,21 @@ await awaitOperation(ctx.ui.navigation.navigate({ name: 'album-detail', resource
 await awaitOperation(ctx.ui.navigation.history('back'));
 ```
 
+歌曲评论页用 `song-comments`，歌曲资料页用 `song-detail`。旧宿主可能只提供资料页，请按 `available()` 的结果显示评论入口。已知歌曲版本号时，将十进制 MixSongID 字符串作为 `resourceId` 和 `mixSongId` 传入。可在 `query` 中补充已知的 `hash`、`title`、`artist`、`artistId`、`album`、`albumId`、`cover`，全部使用字符串。
+
+```ts
+if (ctx.ui.navigation.available().includes('song-comments')) {
+  const songId = '32042818';
+  await awaitOperation(
+    ctx.ui.navigation.navigate({
+      name: 'song-comments',
+      resourceId: songId,
+      query: { type: 'music', mixSongId: songId },
+    }),
+  );
+}
+```
+
 `read()` 读取当前路由及前进/后退状态，`observe(id, callback)` 返回可撤销订阅。`history` 支持 back/forward/refresh。导航仍经过宿主实际路由验证和页面服务；不接受组件 URL。原 `ctx.ui.navigate(id, query)` 继续打开本插件注册页面。
 
 ## 宿主偏好

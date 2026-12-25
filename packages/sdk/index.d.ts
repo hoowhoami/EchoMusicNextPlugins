@@ -2888,6 +2888,7 @@ declare module 'echo:plugin-sdk' {
     | 'explore'
     | 'recognize'
     | 'search'
+    | 'song-comments'
     | 'song-detail'
     | 'mv-detail'
     | 'artist-detail'
