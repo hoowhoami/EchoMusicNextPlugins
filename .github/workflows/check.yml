@@ -28,6 +28,7 @@ jobs:
     outputs:
       platforms: ${{ steps.plan.outputs.platforms }}
       native: ${{ steps.plan.outputs.native }}
+      xiaomi: ${{ steps.plan.outputs.xiaomi }}
       qt: ${{ steps.plan.outputs.qt }}
       full: ${{ steps.plan.outputs.full }}
     steps:
@@ -40,6 +41,10 @@ jobs:
       - id: plan
         run: node scripts/plugin-ci.mjs plan
       - run: npm run check
+  helpers:
+    needs: plan
+    if: needs.plan.outputs.xiaomi == 'true'
+    uses: ./.github/workflows/xiaomi-cast.yml
   shader-packs:
     needs: plan
     if: needs.plan.outputs.native == 'true'
@@ -111,10 +116,12 @@ jobs:
           path: build/portable-packs
           if-no-files-found: error
   check:
-    needs: [plan, merge-shaders]
+    needs: [plan, merge-shaders, helpers]
     # A skipped native stage is valid only for a plan without native shaders.
     if: >-
       !cancelled() && needs.plan.result == 'success' &&
+      (needs.helpers.result == 'success' ||
+       (needs.plan.outputs.xiaomi == 'false' && needs.helpers.result == 'skipped')) &&
       (needs.merge-shaders.result == 'success' ||
        (needs.plan.outputs.native == 'false' && needs.merge-shaders.result == 'skipped'))
     strategy:
@@ -144,6 +151,12 @@ jobs:
         with:
           name: precompiled-shaders
           path: build/portable-packs
+      - if: needs.plan.outputs.xiaomi == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: xiaomi-helper-*
+          path: plugins/xiaomi-cast/bin
+          merge-multiple: true
       - if: needs.plan.outputs.full == 'true' && runner.os != 'Linux'
         run: npm run check
       - if: needs.plan.outputs.full == 'true'

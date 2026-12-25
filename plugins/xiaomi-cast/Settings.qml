@@ -136,9 +136,7 @@ ColumnLayout {
                 size: EchoButton.Large
                 colors: Theme.floating
                 enabled: !root.busy
-                onClicked: root.plugin.executeCommand(root.status.savedLogin ? "speaker.restore" : "speaker.login", {
-                    windows: Qt.platform.os === "windows"
-                })
+                onClicked: root.plugin.executeCommand(root.status.savedLogin ? "speaker.restore" : "speaker.login", {})
             }
         }
     }
@@ -224,9 +222,7 @@ ColumnLayout {
                 text: qsTr("重新获取二维码")
                 glyph: "refresh"
                 colors: Theme.floating
-                onClicked: root.plugin.executeCommand("speaker.retry", {
-                    windows: Qt.platform.os === "windows"
-                })
+                onClicked: root.plugin.executeCommand("speaker.retry", {})
             }
         }
         EchoSoftButton {

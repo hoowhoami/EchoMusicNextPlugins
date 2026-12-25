@@ -14,11 +14,12 @@ import {
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 
-test('local packages have an official locator and published metadata matches its release', async () => {
+test('published local packages have an official locator and published metadata matches its release', async () => {
   const index = await readIndex(root);
   for (const { source } of await localPackages(root)) {
     const manifest = JSON.parse(await readFile(path.join(source, 'manifest.json'), 'utf8'));
     const entry = index.plugins.find((item) => item.id === manifest.id);
+    if (!entry && !Object.hasOwn(manifest, 'distribution')) continue; // Unlisted until first release.
     assert.equal(entry?.repository, index.sourceRepository);
     assert.equal(path.resolve(root, entry.path), source);
     if (!Object.hasOwn(manifest, 'distribution')) continue; // First release pending.

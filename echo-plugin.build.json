@@ -5,7 +5,8 @@
     "plugins/dynamic-themes",
     "plugins/liquid-glass",
     "plugins/webdav-backup",
-    "plugins/folia-lyrics-skin"
+    "plugins/folia-lyrics-skin",
+    "plugins/xiaomi-cast"
   ],
   "nativeShaderPlugins": ["folia-lyrics-skin"]
 }

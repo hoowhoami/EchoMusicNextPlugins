@@ -19,6 +19,7 @@ async function run() {
       'Plugin targets',
       plan.targets.map((t) => t.id + '@' + t.version),
     );
+    await output('xiaomi', JSON.stringify(plan.targets.some((t) => t.id === 'xiaomi-cast')));
     for (const key of ['native', 'qt', 'full', 'platforms'])
       await output(key, JSON.stringify(plan[key]));
   } else if (command === 'stage' || command === 'merge') {

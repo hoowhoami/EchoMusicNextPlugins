@@ -76,8 +76,11 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 
 默认只为 `plugin_versions` 中的插件构建指定版本。构建范围由插件配置决定。
 
+小爱音箱使用 `plugin.config.json` 的 `platformHelper` 指定程序名，并把 `bin` 列入资源。正式工作流会先构建 Windows、macOS、Linux 各自的 x64 和 ARM64 程序，再把六个结果合入同一安装包。打包工具检查目录、文件名、系统、CPU 类型和执行权限。缺少任何平台或混入其他文件都会中止构建。本机运行 `npm run build:xiaomi-cast` 或 `npm run build` 只生成当前平台的测试包。
+
 | 选择                                           | 构建与检查                                                 |
 | ---------------------------------------------- | ---------------------------------------------------------- |
+| 小爱音箱                                       | 六个平台分别构建辅助程序，在 Linux 合并并校验统一安装包    |
 | 液态玻璃、WebDAV 备份                          | Linux 构建，无需 Qt                                        |
 | 动态主题、频谱可视化                           | Linux 使用与 SDK 匹配的 Qt 编译并验证通用 QSB              |
 | `nativeShaderPlugins` 中的插件（目前为 Folia） | Windows、macOS、Linux 分别生成原生着色器，合并后在三端验证 |
@@ -91,7 +94,7 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.5/folia-lyrics-skin-1.0.5.echomod
 ```
 
-发布顺序为：校验整批候选与已有版本，创建 Release 草稿，上传 `.echomod` 并核对附件大小和 SHA-256，公开 Release 后匿名下载核验，再以一个普通 Git 提交更新匹配的源码 manifest。包不提交到 Git，官方索引与第三方条目不变；`build/published-plugins/` 和同名 Actions 产物只保存本次发布副本，不作为客户端下载地址。Release 不设为仓库的 Latest，安装按清单中的固定版本地址进行。
+发布顺序为：校验整批候选与已有版本，创建 Release 草稿，上传 `.echomod` 并核对附件大小和 SHA-256，公开 Release 后匿名下载核验，再以一个普通 Git 提交更新匹配的源码 manifest。包不提交到 Git，首次发布时同一提交补齐缺失的官方索引条目，已有条目和第三方条目保持不变；`build/published-plugins/` 和同名 Actions 产物只保存本次发布副本，不作为客户端下载地址。Release 不设为仓库的 Latest，安装按清单中的固定版本地址进行。
 
 已存在的相同版本必须保持相同字节，禁止删除或覆盖已上传附件、重定向标签；失败上传在草稿中留下的空 starter 对象可清理后重试。相同内容重跑会复用已有附件；中途留下的草稿可继续上传。任一上传、公开下载或哈希校验失败，都不会提前切换清单或移除旧包。若部分 Release 已成功而后续失败，保留它们供重跑复用。构建或上传期间 `main` 前进会停止清单提交；推送也不使用 force，维护者从最新提交重跑。CI 使用仅发布任务具有的 `contents: write` 与 `GH_TOKEN`，客户端下载不需要凭证。
 

@@ -18,6 +18,7 @@ import * as prettier from 'prettier';
 import { localPackages } from '../packages/tools/packages.mjs';
 import {
   publicationEntry,
+  parseEntry,
   readIndex,
   releaseLocation,
   parsePublication,
@@ -51,6 +52,31 @@ async function checkout(root, expectedCommit) {
   await checkRemote();
   const legacy = (await git('ls-files', 'artifacts/*.echomod')).split('\n').filter(Boolean);
   return { git, checkRemote, legacy };
+}
+
+// A first release becomes visible only when its verified distribution is committed.
+function officialLocator(root, index, source, authored, versions) {
+  const { id, version, distribution } = authored;
+  const locator = index.plugins.find((entry) => entry.id === id);
+  if (
+    !locator &&
+    !distribution &&
+    versions[id] === version &&
+    index.original.plugins.length < 512
+  ) {
+    const entry = { id, path: path.relative(root, source).split(path.sep).join('/') };
+    const parsed = parseEntry(entry, 'https://github.com/' + index.sourceRepository);
+    index.original.plugins.push(entry);
+    index.plugins.push(parsed);
+    return parsed;
+  }
+  if (
+    !locator ||
+    locator.repository !== index.sourceRepository ||
+    path.resolve(root, locator.path) !== source
+  )
+    throw Error('Official index locator differs from source: ' + id);
+  return locator;
 }
 
 export async function preparePublication(root, { versions, expectedCommit, fetcher = fetch }) {
@@ -94,13 +120,7 @@ export async function preparePublication(root, { versions, expectedCommit, fetch
       const selected = Object.hasOwn(versions, authored.id);
       const artifact = authored.distribution?.artifact;
       if (selected || (artifact && !artifact.startsWith('https:'))) {
-        const locator = index.plugins.find((entry) => entry.id === authored.id);
-        if (
-          !locator ||
-          locator.repository !== index.sourceRepository ||
-          path.resolve(root, locator.path) !== source.source
-        )
-          throw Error(`Official index locator differs from source: ${authored.id}`);
+        const locator = officialLocator(root, index, source.source, authored, versions);
         if (artifact) {
           const resolved = parsePublication(authored, locator);
           let previous;
@@ -196,10 +216,14 @@ export async function publishPackages(
   }
   if (expected.size) throw Error('Missing candidates: ' + [...expected].join(', '));
   const metadata = new Map();
+  const index = await readIndex(root, config.repository);
+  const originalCount = index.plugins.length;
   for (const source of sources) {
-    const { id, version, distribution } = await readJson(path.join(source.source, 'manifest.json'));
+    const authored = await readJson(path.join(source.source, 'manifest.json'));
+    const { id, version, distribution } = authored;
     const selected = Object.hasOwn(versions, id);
     if (!selected && !legacy.includes(distribution?.artifact)) continue;
+    officialLocator(root, index, source.source, authored, versions);
     const location = releaseLocation(config.repository, {
       id,
       version: selected ? versions[id] : version,
@@ -216,6 +240,8 @@ export async function publishPackages(
       }
     }
   }
+  if (index.plugins.length !== originalCount)
+    metadata.set(path.join(root, 'echo-plugins.json'), index.original);
   const output = path.join(root, 'build/published-plugins');
   await mkdir(output, { recursive: true });
   releases ??= new GitHubPluginReleases(config.repository, { fetcher });

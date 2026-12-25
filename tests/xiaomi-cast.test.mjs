@@ -174,7 +174,7 @@ async function fixture(saved = 'auto', cache = new Map(), userId = '100', standa
 test('helper starts on demand, handles denial, withdraws on account change and ignores late replies', async () => {
   const { ctx, callbacks: c, sent, published, stopped, launches, events } = await fixture();
   assert.equal(launches.length, 0);
-  await c['speaker.login']({ windows: false });
+  await c['speaker.login']({});
   assert.equal(launches[0].messages, true);
   assert.deepEqual(sent, [['worker', { action: 'login' }]]);
   c.message('worker', { type: 'qr', image: 'qr' });
@@ -229,7 +229,7 @@ test('login states, retry after expiry and cancellation retire the old code', as
 });
 test('cancelling during authorization retires a late helper', async () => {
   const { callbacks: c, sent, stopped } = await fixture();
-  const login = c['speaker.login']({ windows: true });
+  const login = c['speaker.login']({});
   c['speaker.logout']();
   await login;
   assert.deepEqual(sent, []);
@@ -298,7 +298,7 @@ test('late grant after logout cannot republish a device', async () => {
 test('private login survives reactivation and renewal, isolated per account, removed on logout', async () => {
   const cache = new Map();
   const first = await fixture('auto', cache);
-  await first.callbacks['speaker.login']({ windows: true });
+  await first.callbacks['speaker.login']({});
   first.callbacks.message('worker', { type: 'saveSession', text: 'private-first' });
   first.callbacks.message('worker', { type: 'signedIn' });
   first.callbacks.message('worker', { type: 'saveSession', text: 'private-renewed' });
@@ -310,7 +310,8 @@ test('private login survives reactivation and renewal, isolated per account, rem
   const other = await fixture('auto', cache, '101');
   assert.equal(other.launches.length, 0);
   const restored = await fixture('auto', cache);
-  assert.match(restored.launches[0].executable, /helper\.exe$/);
+  assert.equal(restored.launches[0].executable, 'xiaomi-cast-helper');
+  assert.equal(restored.launches[0].platformSpecific, true);
   assert.deepEqual(restored.sent, [['worker', { action: 'restore', text: 'private-renewed' }]]);
   assert.equal(restored.ctx.state.signedIn, false);
   restored.callbacks.message('worker', { type: 'devices', rows: [] });

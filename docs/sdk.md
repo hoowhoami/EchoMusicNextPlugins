@@ -142,6 +142,8 @@ Promise adapter 同时处理已经完成和延迟完成的操作。账号会话�
 
 ### 包内程序与宿主请求
 
+[多平台辅助程序](remote-output.md#包内程序通信)可声明 `process.platformSpecific`，启动时传入 `platformSpecific: true` 和程序名，由宿主选择当前平台的可执行文件。
+
 `process` 能力提供 `ctx.process.launch({executable,args,cwd,env})`、`running`、`exited` 和 `terminate(id)`。路径相对插件包，不能启动系统路径或 shell 命令；包内脚本仍须有可执行位及正确 shebang。作者工具会保留资源执行位。首次运行确认具体程序与当前用户权限，授权绑定安装内容、相对路径及可执行 SHA-256。取消待启动操作、账号切换、撤销授权、窗口 scope 结束、停用和退出均回收资源；Unix 用独立进程组，Windows 用创建时加入的 Job，父进程正常退出也清理后代。最多 8 个启动或运行中的进程。默认关闭标准流。声明 process.messages 并显式开启 messages 后，可通过 stdin 和 stdout 收发 JSON，详见[远端输出与进程消息](remote-output.md)。原生程序是受信任代码，不是沙箱，主动脱离进程组等行为不属于隔离保证。
 
 `serverIntercept` 能力提供 `ctx.server.intercept({id,stage,priority,match,timeoutMs,handle})`，异步授权后返回可 dispose 的租约。默认 `stage:'api'` 修改签名前的类型化操作 query，`await awaitOperation(request.next({query}))` 得到宿主状态和领域数据 `{status,body}`。登录与验证命令不进入链；受信任拦截器可读取冻结的 `request.headers.Authorization`，身份字段不可覆写。

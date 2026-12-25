@@ -1,1 +1,5 @@
-{ "entry": "src/entry.ts", "assets": ["Settings.qml", "LICENSE", "NOTICE", "icon.svg", "bin"] }
+{
+  "entry": "src/entry.ts",
+  "platformHelper": "xiaomi-cast-helper",
+  "assets": ["Settings.qml", "LICENSE", "NOTICE", "icon.svg", "bin"]
+}

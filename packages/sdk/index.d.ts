@@ -923,6 +923,8 @@ declare module 'echo:plugin-sdk' {
   export interface ProcessLaunchOptions {
     /** Opt in to bounded, newline-delimited JSON objects over private stdin/stdout. */
     messages?: boolean;
+    /** Select bin/<os>-<arch>/<executable> and append .exe on Windows. Requires process.platformSpecific. */
+    platformSpecific?: boolean;
     /** Package-relative executable. Windows: .exe/.com; Unix: executable permission. */
     executable: string;
     args?: string[];

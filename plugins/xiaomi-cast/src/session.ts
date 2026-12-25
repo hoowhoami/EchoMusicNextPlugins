@@ -51,15 +51,15 @@ export function sessionStore(ctx: EchoPluginContext) {
               saved.text.length > 16384
             )
               throw new Error('Invalid session');
-            return { text: saved.text as string, windows: saved.windows === true };
+            return { text: saved.text as string };
           },
         );
       });
     },
-    save(text: string, windows: boolean) {
+    save(text: string) {
       return enqueue(() =>
         file().then(({ ref, present }) => {
-          const data = JSON.stringify({ text, windows });
+          const data = JSON.stringify({ text });
           if (!text || data.length > 16384) throw new Error('Invalid session');
           return awaitOperation(
             ctx.files.writeText(ref, data, { conflict: present ? 'replace' : 'fail' }),

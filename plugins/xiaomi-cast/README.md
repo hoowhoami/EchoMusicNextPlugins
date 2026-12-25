@@ -2,7 +2,7 @@
 
 在 EchoMusicNext 的投放菜单选择小爱音箱。插件负责扫码、米家设备和小米云端控制，队列、进度条、播放模式、上下曲和本机恢复沿用播放器。
 
-1. 在支持 [远端输出](../../docs/remote-output.md) 的宿主中安装当前系统与处理器对应的插件，启用投放。
+1. 在支持 [远端输出](../../docs/remote-output.md) 和多平台辅助程序的 EchoMusicNext 0.1.17 或更新版本中，从插件市场安装「小爱音箱」并启用投放。
 2. 打开插件设置，点「扫码登录」，确认运行包内程序后使用米家 App 扫码。首次使用不会自动启动程序。扫码后，插件按当前宿主账号将小米登录令牌明文保存在本机的插件私有缓存中，访客共用本机访客身份。能读取该文件的本机用户或程序也能读取令牌。插件不会把令牌写入普通设置、日志或可移植备份。
 3. 在插件设置的下拉框中选择投放方式。首次添加设备和首次使用公网直链时分别授权。
 4. 打开播放器的投放菜单，在「可用设备」中选择标有「小爱音箱」的设备。更改投递方式或地址导致投放断开时，重新选择音箱。
@@ -25,9 +25,13 @@
 
 公网链接可能带临时签名，发出后无法立即撤回，HTTP 传输未经加密。本地文件等无法直投的音源仍需音箱的局域网地址，中转时小米服务会收到临时地址。电脑不转码。播放异常时检查地址、客户端隔离、防火墙和音频格式。部分机型暂停后恢复直链会从头播放。
 
+## 正式安装包
+
+[GitHub Release](https://github.com/hoowhoami/EchoMusicNextPlugins/releases/tag/xiaomi-cast-v1.0.0) 与插件市场使用同一个安装包，包含 Windows、macOS 和 Linux 的 x64、ARM64 辅助程序。宿主会按运行平台选择相应程序。
+
 ## GitHub Actions 构建
 
-在 [Build Xiaomi Cast](../../.github/workflows/xiaomi-cast.yml) 中手动运行工作流。Windows、macOS 和 Linux 分别构建 X64 与 ARM64 包。在运行页面的 Artifacts 中下载对应系统和处理器的 `xiaomi-cast-系统-架构`，解压后安装其中的 `.echomod`。工作流只上传构建产物，不发布 Release 或更新插件索引。
+在 [Build Xiaomi Cast](../../.github/workflows/xiaomi-cast.yml) 中手动运行工作流。Windows、macOS 和 Linux 分别构建 X64 与 ARM64 包。在运行页面的 Artifacts 中下载对应系统和处理器的 `xiaomi-cast-系统-架构`，解压后安装其中的 `.echomod`。单独运行只上传测试包。正式发布时由 [Plugin SDK and packages](../../.github/workflows/check.yml) 调用该工作流，合并并校验六个辅助程序，验证公开下载后再更新发布清单和市场索引。
 
 ## 本机构建
 

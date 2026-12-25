@@ -57,4 +57,6 @@ function report(command, event, fields = {}) {
 
 ## 包内程序通信
 
+要在一个安装包内分发多平台程序，在 `requires.features` 中声明 `process.platformSpecific`，调用 `ctx.process.launch({executable: 'helper', platformSpecific: true, messages: true})`。宿主从 `bin/<系统>-<架构>/helper` 选择程序，Windows 自动补 `.exe`。系统为 windows、macos 或 linux，架构为 x64 或 arm64。传入不含路径和 .exe 后缀的文件名。程序仍需单独授权。
+
 需要原生程序时另声明 `process.launch`、`process.messages` 和能力 `process`。用 `ctx.process.launch({ executable, messages: true })` 请求授权。用 `ctx.process.send(id, object)` 写入，按进程 id 接收 `ctx.process.message`。双向每行一个 UTF-8 JSON 对象，单行上限 256 KiB，缓冲上限 512 KiB，单次读取最多处理 128 条。发送失败、异常退出均应撤下设备。stdout 专用于消息，程序读到 EOF 时应尽快停止设备并退出。登录凭证留在程序内部。

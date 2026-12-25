@@ -54,8 +54,7 @@ export function deviceRows(
 }
 export function activate(ctx: EchoPluginContext) {
   let store = sessionStore(ctx);
-  let windows = false,
-    savedLogin = false,
+  let savedLogin = false,
     savingFailed = false,
     restoring = false;
   let processId = '',
@@ -187,7 +186,7 @@ export function activate(ctx: EchoPluginContext) {
       case 'saveSession': {
         if (typeof data.text !== 'string') break;
         const current = epoch;
-        void store.save(data.text, windows).then(
+        void store.save(data.text).then(
           () => {
             if (!ctx.active || current !== epoch) return;
             savedLogin = true;
@@ -259,18 +258,18 @@ export function activate(ctx: EchoPluginContext) {
     if (command.action === 'refresh' && busy) return;
     send({ ...command });
   });
-  function login(args: Record<string, JsonValue>, session?: string) {
+  function login(session?: string) {
     if (busy || processId) return;
     const current = ++epoch;
     busy = true;
-    windows = args.windows === true;
     restoring = !!session;
     loginPhase = restoring ? 'idle' : 'request';
     message = restoring ? '正在恢复登录…' : '';
     render();
     return awaitOperation(
       ctx.process.launch({
-        executable: 'bin/xiaomi-cast-helper' + (windows ? '.exe' : ''),
+        executable: 'xiaomi-cast-helper',
+        platformSpecific: true,
         messages: true,
       }),
     ).then(
@@ -294,7 +293,7 @@ export function activate(ctx: EchoPluginContext) {
       (saved) => {
         if (!ctx.active || current !== epoch || busy || processId) return;
         savedLogin = !!saved;
-        if (saved) return login({ windows: saved.windows }, saved.text);
+        if (saved) return login(saved.text);
         render();
       },
       () => {
@@ -309,11 +308,11 @@ export function activate(ctx: EchoPluginContext) {
     void restore();
   });
   ctx.registerCommand('speaker.restore', restore);
-  ctx.registerCommand('speaker.login', (args) => login(args));
-  ctx.registerCommand('speaker.retry', (args) => {
+  ctx.registerCommand('speaker.login', () => login());
+  ctx.registerCommand('speaker.retry', () => {
     if (signedIn || !['scan', 'error'].includes(loginPhase)) return;
     reset('');
-    return login(args);
+    return login();
   });
   ctx.registerCommand('speaker.logout', () => {
     reset('');

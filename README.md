@@ -4,7 +4,7 @@ EchoMusicNext的独立插件仓库：公开类型SDK、开发工具、文档、�
 
 ## 开发与构建
 
-安装Node.js24（只用于开发），独立克隆本仓库即可执行：
+安装 Node.js 24。完整构建还需要 Rust stable 和本机编译工具，用于生成[小爱音箱](plugins/xiaomi-cast/README.md)的辅助程序。克隆本仓库后执行以下命令。
 
 ```sh
 npm ci --ignore-scripts

@@ -5,12 +5,14 @@
   "name": "小爱音箱",
   "version": "1.0.0",
   "description": "扫码登录小米账号，在播放器的投放菜单中选择小爱音箱。支持自动、局域网中转和公网直链。",
+  "changelog": "首次发布。支持扫码登录、局域网中转和公网直链投放，可在播放器中控制小爱音箱。",
   "author": "EchoMusicNext contributors",
   "license": "GPL-3.0-only",
   "kind": "qml-js",
   "icon": "icon.svg",
   "entry": "entry.mjs",
   "requires": {
+    "platforms": ["windows", "macos", "linux"],
     "hostVersion": ">=0.1.17",
     "sdkVersion": ">=1.0.0 <2.0.0",
     "features": [
@@ -25,6 +27,7 @@
       "ui.state",
       "process.launch",
       "process.messages",
+      "process.platformSpecific",
       "playback.remoteOutput",
       "manifest.platforms"
     ]
