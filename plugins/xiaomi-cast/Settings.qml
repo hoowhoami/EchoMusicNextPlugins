@@ -307,6 +307,9 @@ ColumnLayout {
         Caption {
             text: root.mode === "relay" ? qsTr("电脑中转音频，可拖动进度。电脑和音箱需在同一局域网。") : root.mode === "direct" ? qsTr("音箱直接播放在线歌曲，支持异地投放，无法拖动进度。本地歌曲仍需局域网中转。") : qsTr("同一局域网内优先中转，可拖动进度。未找到音箱地址时使用公网直链，无法拖动进度。")
         }
+        Caption {
+            text: qsTr("电脑同时通过蓝牙向这台音箱播放声音，可能导致投放断续或无声。请切换系统输出或断开蓝牙。")
+        }
         RowLayout {
             visible: root.signedIn && root.mode !== "relay"
             Layout.fillWidth: true

@@ -21,13 +21,15 @@
 
 投放在线曲库歌曲时，L05B、L05C、LX05、LX06、L16A 使用 MP3，最高为高品质。其他机型可用 MP3 和 FLAC，最高为无损。支持音频格式筛选的宿主会先尝试同档可播的备用地址，再逐档降低音质，不会改变保存的音质偏好。
 
+如果播放进度正常，但音箱断续或无声，请检查电脑是否同时通过蓝牙向这台音箱播放声音。其他应用或系统提示音也可能让音箱切回蓝牙输入。将系统音频输出切到电脑扬声器等其他设备，或断开与这台音箱的蓝牙连接即可排查。仅连接蓝牙、没有通过它播放声音时，通常无需断开。局域网中转和公网直链都可能遇到这种情况。
+
 异地播放卡顿时，可打开「公网直链使用标准音质」，下一首在线歌曲起生效。只影响实际走公网直链的歌曲。本机和局域网中转的音质不变。当前歌曲可在播放器音质菜单中选择「标准」。
 
 公网链接可能带临时签名，发出后无法立即撤回，HTTP 传输未经加密。本地文件等无法直投的音源仍需音箱的局域网地址，中转时小米服务会收到临时地址。电脑不转码。播放异常时检查地址、客户端隔离、防火墙和音频格式。部分机型暂停后恢复直链会从头播放。
 
 ## 正式安装包
 
-[GitHub Release](https://github.com/hoowhoami/EchoMusicNextPlugins/releases/tag/xiaomi-cast-v1.0.0) 与插件市场使用同一个安装包，包含 Windows、macOS 和 Linux 的 x64、ARM64 辅助程序。宿主会按运行平台选择相应程序。
+[GitHub Release](https://github.com/hoowhoami/EchoMusicNextPlugins/releases/tag/xiaomi-cast-v1.0.1) 与插件市场使用同一个安装包，包含 Windows、macOS 和 Linux 的 x64、ARM64 辅助程序。宿主会按运行平台选择相应程序。
 
 ## GitHub Actions 构建
 
@@ -35,6 +37,6 @@
 
 ## 本机构建
 
-安装 Node.js 24、Rust 和本平台编译工具后，在插件仓根目录执行 `npm ci` 和 `npm run build:xiaomi-cast`。生成的 `dist/xiaomi-cast-1.0.0.echomod` 含本机架构程序，仅用于对应平台。独立构建不会改动公开索引。离线测试用 `cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir build/xiaomi-cast` 和 `node --test tests/xiaomi-cast.test.mjs`。
+安装 Node.js 24、Rust 和本平台编译工具后，在插件仓根目录执行 `npm ci` 和 `npm run build:xiaomi-cast`。生成的 `dist/xiaomi-cast-<版本号>.echomod` 含本机架构程序，仅用于对应平台。独立构建不会改动公开索引。离线测试用 `cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir build/xiaomi-cast` 和 `node --test tests/xiaomi-cast.test.mjs`。
 
 本插件适用 GPL-3.0-only，原始来源与修改说明见 [NOTICE](NOTICE) 及 [LICENSE](LICENSE)。

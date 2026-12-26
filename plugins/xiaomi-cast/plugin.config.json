@@ -1,5 +1,6 @@
 {
   "entry": "src/entry.ts",
+  "pendingChangelog": "在投放方式下方增加蓝牙排查提示。若电脑同时通过蓝牙向同一台音箱播放声音，投放可能断续或无声，可切换系统音频输出或断开蓝牙。",
   "platformHelper": "xiaomi-cast-helper",
   "assets": ["Settings.qml", "LICENSE", "NOTICE", "icon.svg", "bin"]
 }
