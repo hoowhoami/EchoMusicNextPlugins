@@ -6,7 +6,11 @@ manifest 的 `requires.features` 可声明 `ui.navigation`、`settings.host`、`
 
 导航在激活提交后执行，通常由按钮或命令回调触发。
 
-`ctx.ui.navigation.available()` 列出当前可用宿主页；`navigate({name, resourceId?, query?, replace?})` 返回导航后的状态。搜索传入 `query.q`，详情页传入 `resourceId`，query 只接受字符串。`home` 在调用时解析用户当前首页；`settings` 打开真实设置入口。
+`ctx.ui.navigation.available()` 列出当前可用宿主页；`navigate({name, resourceId?, query?, replace?})` 返回导航后的状态。搜索传入 `query.q`，详情页传入 `resourceId`，query 只接受字符串。
+
+`navigate` 成功时返回实际到达的页面，重复打开当前目标也成功。`home` 返回用户配置的首页及其资源 ID。打开 `settings` 返回 `name: "settings"`、空的 `resourceId` 和传入的 `query`。设置弹窗不写入页面历史，前进、后退状态仍属底层页面，`read()` 和 `observe()` 也继续反映该页面。目标不可用或未到达时操作以 `Unavailable` 失败。
+
+`song-detail` 和 `song-comments` 的 `query.type` 支持 `music`、`album` 和 `playlist`。省略、空字符串或其他字符串均按歌曲处理。所有查询值仍须为字符串。
 
 ```ts
 await awaitOperation(

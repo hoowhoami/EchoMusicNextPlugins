@@ -2967,6 +2967,7 @@ declare module 'echo:plugin-sdk' {
   export interface HostNavigationTarget {
     name: HostRoute;
     resourceId?: string;
+    /** song-detail and song-comments accept music (default), album or playlist as type. */
     query?: Record<string, string>;
     replace?: boolean;
   }
@@ -2980,6 +2981,11 @@ declare module 'echo:plugin-sdk' {
   export interface EchoPluginNavigation {
     available(): string[];
     read(): EchoPluginOperation<HostNavigationState>;
+    /**
+     * Returns the reached route, including the configured destination for home.
+     * Settings returns its own name, an empty resourceId and the supplied query.
+     * History flags, read() and observe() remain tied to the underlying page.
+     */
     navigate(target: HostNavigationTarget): EchoPluginOperation<HostNavigationState>;
     history(command: 'back' | 'forward' | 'refresh'): EchoPluginOperation<HostNavigationState>;
     observe(
