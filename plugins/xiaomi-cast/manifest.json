@@ -3,16 +3,23 @@
   "schemaVersion": 1,
   "id": "xiaomi-cast",
   "name": "小爱音箱",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "扫码登录小米账号，在播放器的投放菜单中选择小爱音箱。支持自动、局域网中转和公网直链。",
-  "changelog": "在投放方式下方增加蓝牙排查提示。若电脑同时通过蓝牙向同一台音箱播放声音，投放可能断续或无声，可切换系统音频输出或断开蓝牙。",
+  "changelog": "安装包按系统和处理器架构分开下载。连接小爱音箱后弹出一次提示，提醒投放断续或无声时手动断开电脑与音箱的蓝牙连接。",
   "author": "EchoMusicNext contributors",
   "license": "GPL-3.0-only",
   "kind": "qml-js",
   "icon": "icon.svg",
   "entry": "entry.mjs",
   "requires": {
-    "platforms": ["windows", "macos", "linux"],
+    "platforms": [
+      "linux-arm64",
+      "linux-x64",
+      "macos-arm64",
+      "macos-x64",
+      "windows-arm64",
+      "windows-x64"
+    ],
     "hostVersion": ">=0.1.17",
     "sdkVersion": ">=1.0.0 <2.0.0",
     "features": [
@@ -29,14 +36,39 @@
       "process.messages",
       "process.platformSpecific",
       "playback.remoteOutput",
-      "manifest.platforms"
+      "manifest.platforms",
+      "ui.toast"
     ]
   },
   "capabilities": ["localFiles", "process", "remoteOutput", "remoteDirect"],
   "contexts": ["main"],
   "tags": ["小米", "音箱", "投放"],
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.1/xiaomi-cast-1.0.1.echomod",
-    "sha256": "8af37d5566549e37fd153263fc1d2cb604f650762ee8a3e9d16806c8bb8d4846"
+    "targets": {
+      "linux-arm64": {
+        "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.2/xiaomi-cast-1.0.2-linux-arm64.echomod",
+        "sha256": "671c66c28a2735df19cc726b07e717551a20a91d14095b44b9728aa09d18fea9"
+      },
+      "linux-x64": {
+        "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.2/xiaomi-cast-1.0.2-linux-x64.echomod",
+        "sha256": "b0d9be66174a80cde8650aa562d5d0ea7a1f16e91e98e52e235e89399156a67d"
+      },
+      "macos-arm64": {
+        "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.2/xiaomi-cast-1.0.2-macos-arm64.echomod",
+        "sha256": "00e7d265069d42dc130c9d5b63253014391e740401a26213f6ff920b04ef0961"
+      },
+      "macos-x64": {
+        "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.2/xiaomi-cast-1.0.2-macos-x64.echomod",
+        "sha256": "08ee31c6d4b43117f1749a0c3665490869064e5e3bbe530e269cc830ecbcbf63"
+      },
+      "windows-arm64": {
+        "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.2/xiaomi-cast-1.0.2-windows-arm64.echomod",
+        "sha256": "2e32a436523285502f2dff25f1d9a93258cd2c3c98c73443266d8e02732227f7"
+      },
+      "windows-x64": {
+        "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/xiaomi-cast-v1.0.2/xiaomi-cast-1.0.2-windows-x64.echomod",
+        "sha256": "c87ab28d50323aa08385486732e2133377c6fef93561118ce2ca223dfce02ec5"
+      }
+    }
   }
 }
