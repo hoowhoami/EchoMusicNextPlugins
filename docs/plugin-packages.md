@@ -6,14 +6,14 @@ SDK/tools1.0.0正式生成`.echomod`文件；普通开发目录仍用于编辑�
 
 ## 统一命名
 
-| 层级         | 名称与职责                                                                                           |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| 产品扩展     | 插件 / Plugin，管理、安装、依赖与启停使用同一套模型                                                  |
-| 分发文件     | `.echomod` 插件包，manifest 的 `format` 为 `echomod`                                                 |
-| 作者接口     | `EchoMusic.PluginSdk` / `echo:plugin-sdk`，依赖协作使用 `ctx.plugins` 与 `pluginService`             |
-| 编辑源码     | `plugins/<pluginId>/`                                                                                |
-| 官方发布包   | GitHub Releases 附件 `<pluginId>-<version>.echomod`，由作者 manifest 的 `distribution.artifact` 指向 |
-| 临时构建输出 | `dist/`，不作为第二类扩展或安装状态                                                                  |
+| 层级         | 名称与职责                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------- |
+| 产品扩展     | 插件 / Plugin，管理、安装、依赖与启停使用同一套模型                                      |
+| 分发文件     | `.echomod` 插件包，manifest 的 `format` 为 `echomod`                                     |
+| 作者接口     | `EchoMusic.PluginSdk` / `echo:plugin-sdk`，依赖协作使用 `ctx.plugins` 与 `pluginService` |
+| 编辑源码     | `plugins/<pluginId>/`                                                                    |
+| 官方发布包   | GitHub Release 通用包或分平台附件，地址和哈希见作者 manifest 的 `distribution`           |
+| 临时构建输出 | `dist/`，不作为第二类扩展或安装状态                                                      |
 
 原生 DSP 使用独立音频 ABI 与生命周期，其音频处理职责与上述插件管理分开。
 
@@ -45,7 +45,7 @@ npm run check:published:official
 }
 ```
 
-`artifact` 也可使用相对作者仓库根的 `.echomod` 路径。发布字段不进入包内 manifest，避免哈希自引用。应用刷新一次取得完整版本/包地址/哈希快照；安装验证哈希，并比对去掉 `distribution` 后的完整清单。作者请求失败时保留整份缓存并标记过期，不混用新旧字段。不同作者仓库不能接管现有安装的数据或授权。
+`artifact` 也可使用相对作者仓库根的 `.echomod` 路径。发布字段不进入包内 manifest，避免哈希自引用。应用刷新一次取得完整版本/包地址/哈希快照；安装验证哈希，并按[支持平台](#支持平台)规则比对完整清单。作者请求失败时保留整份缓存并标记过期，不混用新旧字段。不同作者仓库不能接管现有安装的数据或授权。
 
 独立作者首次收录与后续发布：
 
@@ -76,11 +76,11 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 
 默认只为 `plugin_versions` 中的插件构建指定版本。构建范围由插件配置决定。
 
-小爱音箱使用 `plugin.config.json` 的 `platformHelper` 指定程序名，并把 `bin` 列入资源。正式工作流会先构建 Windows、macOS、Linux 各自的 x64 和 ARM64 程序，再把六个结果合入同一安装包。打包工具检查目录、文件名、系统、CPU 类型和执行权限。缺少任何平台或混入其他文件都会中止构建。本机运行 `npm run build:xiaomi-cast` 或 `npm run build` 只生成当前平台的测试包。
+小爱音箱使用 `plugin.config.json` 的 `platformHelper` 指定程序名，并把 `bin` 列入资源。正式工作流会先构建 Windows、macOS、Linux 各自的 x64 和 ARM64 程序，在同一版本的 Release 下生成六个 `<id>-<version>-<系统>-<架构>.echomod` 附件。每个包只包含自身的 `bin/<系统>-<架构>/` 目录。打包工具检查目录、文件名、系统、CPU 类型和执行权限。缺少任何平台或混入其他文件都会中止构建。本机运行 `npm run build:xiaomi-cast` 或 `npm run build` 只生成当前平台的测试包。
 
 | 选择                                           | 构建与检查                                                 |
 | ---------------------------------------------- | ---------------------------------------------------------- |
-| 小爱音箱                                       | 六个平台分别构建辅助程序，在 Linux 合并并校验统一安装包    |
+| 小爱音箱                                       | 六个平台分别构建辅助程序，在 Linux 分包并逐个校验          |
 | 液态玻璃、WebDAV 备份                          | Linux 构建，无需 Qt                                        |
 | 动态主题、频谱可视化                           | Linux 使用与 SDK 匹配的 Qt 编译并验证通用 QSB              |
 | `nativeShaderPlugins` 中的插件（目前为 Folia） | Windows、macOS、Linux 分别生成原生着色器，合并后在三端验证 |
@@ -118,6 +118,12 @@ https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics
 
 `echo-plugin build` 和 `publish-manifest` 会从实际包提取并保留包内清单的 `changelog`。应用市场在更新前通过版本号链接展示目标版本的更新公告，更新后已安装插件列表通过版本号链接展示当前安装包的更新日志；没有填写更新内容时链接仍可点击，弹层显示空状态。旧宿主会忽略不认识的字段，但包含该字段的包仍需通过宿主清单校验。
 
+独立作者可在上传各平台包后生成一份发布清单。使用下列命令时，附件名遵循工具生成的文件名，Release 标签为 `<id>-v<version>`。请传入同一版本的所有目标包。
+
+```sh
+echo-plugin publish-manifest dist/my-plugin-1.0.0-*.echomod --repo https://github.com/author/my-plugin --out my-plugin/manifest.json
+```
+
 ## 支持平台
 
 仅支持部分系统的插件在 `manifest.json` 中声明：
@@ -131,11 +137,30 @@ https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics
 }
 ```
 
-`platforms` 为 `windows`、`macos`、`linux` 的非空、不重复组合；省略表示所有平台。声明时必须同时要求 `manifest.platforms`，旧宿主会因缺少该 feature 拒绝加载。
+`requires.platforms` 可列出系统名（`windows`、`macos`、`linux`），也可列出带架构的目标（如 `windows-x64`、`macos-arm64`）。两种写法不能混用。列表非空、无重复，声明时须包含 `manifest.platforms` 功能。省略表示所有平台。
+
+分平台发布仍使用同一个插件 ID、版本和市场条目。作者清单的 `distribution.targets` 按目标分别保存下载地址与 SHA-256，键必须与 `requires.platforms` 完全一致。例如，同一插件可分别提供两个 Windows 安装包。
+
+```json
+{
+  "targets": {
+    "windows-x64": {
+      "artifact": "packages/helper-1.0.0-windows-x64.echomod",
+      "sha256": "<x64 包的 SHA-256>"
+    },
+    "windows-arm64": {
+      "artifact": "packages/helper-1.0.0-windows-arm64.echomod",
+      "sha256": "<ARM64 包的 SHA-256>"
+    }
+  }
+}
+```
+
+每个包内的 `requires.platforms` 只列出自身目标，移除 `distribution` 后其他字段与作者清单一致。宿主按自身构建架构选择下载地址和哈希。无匹配包时显示不兼容，保留已安装版本。手动安装也按包内清单检查，不依赖文件名。发布分包前应先提供支持目标选择的宿主版本。
 
 在线与已安装卡片显示支持平台及不兼容原因；目录缓存按当前宿主重新判断。本地目录、`.echomod`、启动、分享安装及更新共用检查。不兼容更新保留现有版本；已安装插件在另一系统启动时不执行入口，保留数据与启用偏好。必需依赖和已启用的可选依赖传播提供者的不兼容原因，未启用的可选依赖不阻塞。
 
-发布工具允许跨平台构建和发布，例如在 macOS 上生成 Windows 专用的 `.echomod`。`test-host` 按指定真实宿主导出的 `platform` 判断，不用 Node 所在系统推断目标；不适用时报错，不跳过后宣称验收成功。
+发布工具允许跨平台构建和发布，例如在 macOS 上生成 Windows 专用的 `.echomod`。`test-host` 按指定真实宿主导出的 `platform` 和 `target` 判断，不用 Node 所在系统推断目标；不适用时报错，不跳过后宣称验收成功。
 
 ## 依赖声明
 

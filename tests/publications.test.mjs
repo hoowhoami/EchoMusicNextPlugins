@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { localPackages } from '../packages/tools/packages.mjs';
 import {
   publicationEntry,
-  parsePublication,
+  parsePublications,
   parseEntry,
   readIndex,
   releaseLocation,
@@ -23,24 +23,25 @@ test('published local packages have an official locator and published metadata m
     assert.equal(entry?.repository, index.sourceRepository);
     assert.equal(path.resolve(root, entry.path), source);
     if (!Object.hasOwn(manifest, 'distribution')) continue; // First release pending.
-    const artifact = manifest.distribution.artifact;
-    parsePublication(
+    const entries = parsePublications(
       manifest,
       parseEntry({ id: manifest.id, repo: 'https://github.com/hoowhoami/EchoMusicNextPlugins' }),
     );
-    if (artifact.startsWith('https:')) {
-      assert.equal(
-        artifact,
-        releaseLocation('https://github.com/hoowhoami/EchoMusicNextPlugins', manifest).artifact,
+    for (const { artifact, manifest: packaged } of entries) {
+      if (artifact.startsWith('https:')) {
+        assert.equal(
+          artifact,
+          releaseLocation('https://github.com/hoowhoami/EchoMusicNextPlugins', packaged).artifact,
+        );
+        continue; // Full remote bytes are verified by check:published, not an offline build.
+      }
+      assert.equal(artifact, `artifacts/${manifest.id}-${manifest.version}.echomod`);
+      const published = await publicationEntry(path.join(root, artifact), { artifact });
+      assert.deepEqual(
+        published,
+        manifest,
+        `${manifest.id}: publish the matching archive and author manifest together`,
       );
-      continue; // Full remote bytes are verified by check:published, not an offline build.
     }
-    assert.equal(artifact, `artifacts/${manifest.id}-${manifest.version}.echomod`);
-    const published = await publicationEntry(path.join(root, artifact), { artifact });
-    assert.deepEqual(
-      published,
-      manifest,
-      `${manifest.id}: publish the matching archive and author manifest together`,
-    );
   }
 });

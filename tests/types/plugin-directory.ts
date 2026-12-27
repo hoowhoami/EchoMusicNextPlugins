@@ -32,7 +32,8 @@ export const authorLocator: PluginSourceEntry = {
 export const invalidLocator: PluginSourceEntry = { id: 'my-plugin', artifact: 'plugin.echomod' };
 export function publicationTypes(manifest: PublishedPluginManifest): PluginManifest {
   const { distribution, ...packaged } = manifest;
-  const checksum: string = distribution.sha256;
+  const checksum: string | undefined =
+    'targets' in distribution ? distribution.targets['macos-arm64']?.sha256 : distribution.sha256;
   void checksum;
   return packaged;
 }

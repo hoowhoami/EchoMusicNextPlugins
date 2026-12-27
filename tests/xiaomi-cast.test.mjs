@@ -205,6 +205,26 @@ test('helper starts on demand, handles denial, withdraws on account change and i
   assert.deepEqual(stopped, ['worker']);
   assert.deepEqual(published.at(-1), []);
 });
+test('only an accepted speaker connection prompts to disconnect Bluetooth', async () => {
+  const { ctx, callbacks: c } = await fixture();
+  const tips = [];
+  ctx.toast = { info: (message) => tips.push(message) };
+  ctx.player.reportRemoteEvent = (data) => data.session !== 'obsolete';
+  await c['speaker.login']({});
+  const connected = { type: 'output', session: 'current', generation: '1', event: 'connected' };
+  c.message('old-worker', connected);
+  c.message('worker', { ...connected, session: 'obsolete' });
+  c.message('worker', { ...connected, event: 'error' });
+  assert.deepEqual(tips, []);
+  c.message('worker', connected);
+  for (const event of ['ready', 'state', 'seeked', 'ended', 'ready', 'state', 'disconnected']) {
+    c.message('worker', { ...connected, event });
+  }
+  assert.equal(tips.length, 1);
+  assert.match(tips[0], /手动断开.*蓝牙/);
+  c.message('worker', { ...connected, session: 'next' });
+  assert.equal(tips.length, 2);
+});
 test('login states, retry after expiry and cancellation retire the old code', async () => {
   const { ctx, callbacks: c, launches, stopped } = await fixture();
   assert.equal(ctx.state.loginPhase, 'idle');

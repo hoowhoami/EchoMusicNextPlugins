@@ -292,8 +292,8 @@ export async function checkHost(host, sync = false) {
   if (sync) {
     await writeFile(`${sdkRoot}host-contract.json`, `${JSON.stringify(current, null, 2)}\n`);
   } else if (
-    JSON.stringify(ordered({ ...current, platform: undefined })) !==
-    JSON.stringify(ordered({ ...(await loadContract()), platform: undefined }))
+    JSON.stringify(ordered({ ...current, platform: undefined, target: undefined })) !==
+    JSON.stringify(ordered({ ...(await loadContract()), platform: undefined, target: undefined }))
   ) {
     throw new Error('Qt host contract changed; update SDK bindings and run sdk-sync deliberately');
   }

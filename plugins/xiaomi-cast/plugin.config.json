@@ -1,5 +1,7 @@
 {
   "entry": "src/entry.ts",
+  "pendingChangelog": "安装包按系统和处理器架构分开下载。连接小爱音箱后弹出一次提示，提醒投放断续或无声时手动断开电脑与音箱的蓝牙连接。",
+  "pendingRequirements": { "additionalFeatures": ["ui.toast"] },
   "platformHelper": "xiaomi-cast-helper",
   "assets": ["Settings.qml", "LICENSE", "NOTICE", "icon.svg", "bin"]
 }

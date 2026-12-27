@@ -30,7 +30,8 @@ await mkdir(bin, { recursive: true });
 for (const file of ['src', 'Settings.qml', 'icon.svg', 'LICENSE', 'NOTICE'])
   await cp(path.join(source, file), path.join(stage, file), { recursive: true });
 const manifest = JSON.parse(await readFile(path.join(source, 'manifest.json'), 'utf8'));
-manifest.requires.platforms = [platform];
+delete manifest.distribution;
+manifest.requires.platforms = [target];
 await writeFile(path.join(stage, 'manifest.json'), JSON.stringify(manifest, null, 2));
 const config = JSON.parse(await readFile(path.join(source, 'plugin.config.json'), 'utf8'));
 delete config.platformHelper;

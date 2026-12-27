@@ -1,3 +1,4 @@
+import { helperTargets, packageTarget, packageName } from './platform-helpers.mjs';
 import path from 'node:path';
 import os from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
@@ -69,6 +70,64 @@ export function parseEntry(entry, sourceRepo) {
     manifestUrl: raw(repo, ref, directory ? `${directory}/manifest.json` : 'manifest.json'),
   };
 }
+// Resolve every variant for publication checks. Installers only need the matching one.
+export function parsePublications(published, entry) {
+  const targets = published?.distribution?.targets;
+  if (targets === undefined) return [parsePublication(published, entry)];
+  const platforms = published.requires?.platforms;
+  if (
+    Buffer.byteLength(JSON.stringify(published)) > 256 * 1024 ||
+    !targets ||
+    typeof targets !== 'object' ||
+    Array.isArray(targets) ||
+    Object.keys(published.distribution).length !== 1 ||
+    !Array.isArray(platforms) ||
+    !platforms.length ||
+    new Set(platforms).size !== platforms.length ||
+    Object.keys(targets).length !== platforms.length ||
+    !platforms.every((t) => helperTargets.includes(t) && Object.hasOwn(targets, t))
+  )
+    throw Error('Invalid plugin distribution targets');
+  return platforms.map((target) =>
+    parsePublication(
+      {
+        ...published,
+        requires: { ...published.requires, platforms: [target] },
+        distribution: targets[target],
+      },
+      entry,
+    ),
+  );
+}
+
+// All fields except the platform list must agree across archives of one release.
+export function combinePublications(publications) {
+  if (!publications.length) throw Error('Missing publication');
+  if (publications.length === 1) return publications[0];
+  const targets = {};
+  const base = publications[0];
+  for (const publication of publications) {
+    const target = packageTarget(publication);
+    if (
+      !target ||
+      targets[target] ||
+      !isDeepStrictEqual(publication, {
+        ...base,
+        requires: { ...base.requires, platforms: [target] },
+        distribution: publication.distribution,
+      })
+    )
+      throw Error('Duplicate target or inconsistent plugin manifests');
+    targets[target] = publication.distribution;
+  }
+  const combined = {
+    ...base,
+    requires: { ...base.requires, platforms: Object.keys(targets) },
+    distribution: { targets },
+  };
+  parsePublications(combined, { id: base.id, repository: 'author/repository', ref: 'HEAD' });
+  return combined;
+}
 export function parsePublication(published, entry) {
   if (
     !published ||
@@ -124,7 +183,7 @@ export function releaseLocation(repo, manifest) {
   )
     throw new Error('Expected a plugin SemVer');
   const tag = `${manifest.id}-v${manifest.version}`;
-  const name = `${manifest.id}-${manifest.version}.echomod`;
+  const name = packageName(manifest);
   return {
     tag,
     name,
@@ -264,24 +323,26 @@ export async function checkPublished(
             continue;
           }
         }
-        const resolved = parsePublication(authored, entry);
-        const manifest = await validateManifest(resolved.manifest);
-        const bytes = await downloadPublication(resolved.artifactUrl, 128 * 1024 * 1024, fetcher);
-        if (createHash('sha256').update(bytes).digest('hex') !== resolved.sha256)
-          throw new Error(`Published SHA-256 mismatch: ${entry.id}`);
-        const file = path.join(directory, `${entry.id}.echomod`);
-        await writeFile(file, bytes);
-        const packaged = await validatePackage(file);
-        // Compare JSON values without depending on property serialization order.
-        const canonical = (value) =>
-          JSON.stringify(value, (_, v) =>
-            v && typeof v === 'object' && !Array.isArray(v)
-              ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
-              : v,
-          );
-        if (canonical(packaged) !== canonical(manifest))
-          throw new Error(`Published manifest differs from package: ${entry.id}`);
-        manifests.push(manifest);
+        const common = await validateManifest(authored);
+        for (const resolved of parsePublications(authored, entry)) {
+          const manifest = await validateManifest(resolved.manifest);
+          const bytes = await downloadPublication(resolved.artifactUrl, 128 * 1024 * 1024, fetcher);
+          if (createHash('sha256').update(bytes).digest('hex') !== resolved.sha256)
+            throw new Error(`Published SHA-256 mismatch: ${entry.id}`);
+          const file = path.join(directory, `${entry.id}.echomod`);
+          await writeFile(file, bytes);
+          const packaged = await validatePackage(file);
+          // Compare JSON values without depending on property serialization order.
+          const canonical = (value) =>
+            JSON.stringify(value, (_, v) =>
+              v && typeof v === 'object' && !Array.isArray(v)
+                ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+                : v,
+            );
+          if (canonical(packaged) !== canonical(manifest))
+            throw new Error(`Published manifest differs from package: ${entry.id}`);
+        }
+        manifests.push(common);
       } catch (error) {
         throw new Error(`Published package check failed: ${entry.id}: ${error.message}`, {
           cause: error,

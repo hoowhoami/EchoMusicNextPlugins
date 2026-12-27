@@ -49,9 +49,10 @@ async function run() {
       if (process.env.NATIVE_ONLY === 'true' && !target.native) continue;
       // The Linux release preparation builds the selected versions exactly once.
       if (prepare && target.selected) continue;
-      const built = await buildTarget(target, path.join(root, 'dist'));
-      await validatePackage(built.file);
-      console.info(built.file);
+      for (const built of await buildTarget(target, path.join(root, 'dist'))) {
+        await validatePackage(built.file);
+        console.info(built.file);
+      }
     }
     if (prepare) {
       const hash = await preparePublication(root, {

@@ -15,7 +15,19 @@ export function helperTarget(bytes) {
   }
 }
 
-export async function preparePlatformHelpers(staging, name) {
+export const helperTargets = ['linux', 'macos', 'windows'].flatMap((os) => [
+  os + '-arm64',
+  os + '-x64',
+]);
+export function packageTarget(manifest) {
+  const platforms = manifest.requires?.platforms;
+  return platforms?.length === 1 && helperTargets.includes(platforms[0]) ? platforms[0] : undefined;
+}
+export function packageName(manifest) {
+  const target = packageTarget(manifest);
+  return manifest.id + '-' + manifest.version + (target ? '-' + target : '') + '.echomod';
+}
+export async function preparePlatformHelpers(staging, name, targets = helperTargets) {
   if (
     typeof name !== 'string' ||
     !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/.test(name) ||
@@ -23,10 +35,12 @@ export async function preparePlatformHelpers(staging, name) {
   )
     throw Error('Invalid platform helper name');
   const bin = path.join(staging, 'bin');
-  const targets = ['linux', 'macos', 'windows'].flatMap((os) => [os + '-arm64', os + '-x64']);
+
   const entries = await readdir(bin);
   if (entries.length !== targets.length || !targets.every((target) => entries.includes(target)))
-    throw Error('Expected all six platform helpers');
+    throw Error(
+      targets.length === 6 ? 'Expected all six platform helpers' : 'Unexpected platform helper set',
+    );
   for (const target of targets) {
     const directory = path.join(bin, target);
     const filename = name + (target.startsWith('windows-') ? '.exe' : '');

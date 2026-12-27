@@ -208,7 +208,15 @@ export function activate(ctx: EchoPluginContext) {
         reset('小米账号验证失败，请重新扫码或稍后重试。');
         break;
       case 'output':
-        ctx.player.reportRemoteEvent(data as unknown as RemoteEvent);
+        if (
+          ctx.player.reportRemoteEvent(data as unknown as RemoteEvent) &&
+          data.event === 'connected'
+        ) {
+          ctx.toast.info('若投放断续或无声，请手动断开电脑与这台小爱音箱的蓝牙连接。', {
+            presentation: 'standard',
+            durationMs: 6000,
+          });
+        }
         break;
       case 'qr':
         image = String(data.image);

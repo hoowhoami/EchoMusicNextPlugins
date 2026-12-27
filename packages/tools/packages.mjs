@@ -13,7 +13,12 @@ import {
   access,
 } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { preparePlatformHelpers } from './platform-helpers.mjs';
+import {
+  preparePlatformHelpers,
+  helperTargets,
+  packageName,
+  packageTarget,
+} from './platform-helpers.mjs';
 import { applyNativeBundle } from './native-shaders.mjs';
 import Ajv from 'ajv/dist/2020.js';
 import { parse } from 'acorn';
@@ -23,7 +28,13 @@ import { sdkRoot, readJson, loadContract, rangeContains } from './contract.mjs';
 import { packPluginArchive, unpackPluginArchive } from './archives.mjs';
 import { dependencyOrder } from './dependencies.mjs';
 import { bakeShaders, validateShader } from './shaders.mjs';
-import { readIndex, indexEntry, publicationEntry, parseEntry, releaseLocation } from './index.mjs';
+import {
+  combinePublications,
+  readIndex,
+  publicationEntry,
+  parseEntry,
+  releaseLocation,
+} from './index.mjs';
 
 const maximumBytes = 128 * 1024 * 1024;
 const validateSchema = new Ajv({ allErrors: true, strict: true }).compile(
@@ -100,6 +111,16 @@ export async function validateManifest(manifest, contract) {
     for (const item of requested)
       if (!supported.includes(item)) throw new Error(`Unavailable required ${kind}: ${item}`);
   const { distribution, ...packaged } = manifest;
+  if (distribution?.targets) {
+    const names = Object.keys(distribution.targets);
+    const platforms = manifest.requires.platforms;
+    if (
+      !platforms ||
+      platforms.length !== names.length ||
+      !names.every((name) => platforms.includes(name))
+    )
+      throw Error('Invalid manifest: distribution targets must match platforms');
+  }
   return packaged;
 }
 
@@ -107,9 +128,9 @@ export async function validateManifest(manifest, contract) {
 // its exported platform. Never infer the target from the author's Node process.
 export function validateHostPlatform(manifest, contract) {
   const platforms = manifest.requires.platforms;
-  if (platforms && !platforms.includes(contract.platform))
+  if (platforms && !platforms.includes(contract.platform) && !platforms.includes(contract.target))
     throw new Error(
-      `Plugin ${manifest.id} supports ${platforms.join(', ')}; host platform is ${contract.platform ?? 'unknown'}`,
+      `Plugin ${manifest.id} supports ${platforms.join(', ')}; host platform is ${contract.target ?? contract.platform ?? 'unknown'}`,
     );
 }
 
@@ -252,7 +273,7 @@ async function exists(file) {
   }
 }
 
-export async function buildPackage(source, outputRoot, { version } = {}) {
+export async function buildPackage(source, outputRoot, { version, target } = {}) {
   source = await realpath(source);
   const authored = await readJson(path.join(source, 'manifest.json'));
   const config = await readJson(path.join(source, 'plugin.config.json'));
@@ -291,6 +312,14 @@ export async function buildPackage(source, outputRoot, { version } = {}) {
       authored.requires.features = authored.requires.features.concat(next.additionalFeatures);
     }
   }
+  // A published author manifest describes every variant. An archive describes only itself.
+  if (Object.hasOwn(authored, 'distribution')) await validateManifest(authored);
+  delete authored.distribution;
+  if (Object.hasOwn(config, 'platformHelper')) {
+    if (!helperTargets.includes(target) || !config.assets.includes('bin'))
+      throw Error('Platform helper packages require a build target and bin assets');
+    authored.requires.platforms = [target];
+  }
   const manifest = await validateManifest({ ...authored, version: version ?? authored.version });
   const modules = config.modules ?? [];
   if (!Array.isArray(modules) || modules.length > 32)
@@ -321,7 +350,8 @@ export async function buildPackage(source, outputRoot, { version } = {}) {
   outputRoot = await realpath(outputRoot);
   if (outputRoot === source || source.startsWith(`${outputRoot}${path.sep}`))
     throw new Error('Output cannot replace source tree');
-  const destination = path.join(outputRoot, manifest.id);
+  const platform = packageTarget(manifest);
+  const destination = path.join(outputRoot, platform ? manifest.id + '-' + platform : manifest.id);
   if (await exists(destination)) {
     const marker = await readJson(path.join(destination, '.echo-build.json'));
     if (marker.id !== manifest.id)
@@ -366,7 +396,9 @@ export async function buildPackage(source, outputRoot, { version } = {}) {
         await writeFile(target, contents, { mode: 0o644 | (stat.mode & 0o111) });
       } else throw new Error(`Unsupported asset: ${relative}`);
     };
-    for (const asset of config.assets) await copy(relativePath(asset));
+    for (const asset of config.assets) {
+      await copy(relativePath(asset === 'bin' && target ? 'bin/' + target : asset));
+    }
     await bakeShaders(
       source,
       staging,
@@ -382,7 +414,7 @@ export async function buildPackage(source, outputRoot, { version } = {}) {
         await applyNativeBundle(staging, nativeBundle, manifest.id);
     }
     if (Object.hasOwn(config, 'platformHelper'))
-      await preparePlatformHelpers(staging, config.platformHelper);
+      await preparePlatformHelpers(staging, config.platformHelper, [target]);
     await validatePackage(staging);
     if (await exists(destination)) {
       backup = `${destination}.previous-${randomUUID()}`;
@@ -405,10 +437,7 @@ export async function buildPackage(source, outputRoot, { version } = {}) {
 export async function buildPluginArchive(source, outputRoot, options) {
   const directory = await buildPackage(source, outputRoot, options);
   const manifest = await readJson(path.join(directory, 'manifest.json'));
-  return packPluginArchive(
-    directory,
-    path.join(path.dirname(directory), `${manifest.id}-${manifest.version}.echomod`),
-  );
+  return packPluginArchive(directory, path.join(path.dirname(directory), packageName(manifest)));
 }
 
 export async function localPackages(root) {
@@ -426,21 +455,31 @@ export async function localPackages(root) {
   }
   return result;
 }
+export async function buildPluginArchives(source, output, options = {}) {
+  const config = await readJson(path.join(source, 'plugin.config.json'));
+  if (!Object.hasOwn(config, 'platformHelper'))
+    return [await buildPluginArchive(source, output, options)];
+  const directories = await readdir(path.join(source, 'bin'));
+  if (
+    directories.length !== helperTargets.length ||
+    !helperTargets.every((t) => directories.includes(t))
+  )
+    throw Error('Expected all six platform helpers');
+  const archives = [];
+  for (const target of helperTargets)
+    archives.push(await buildPluginArchive(source, output, { ...options, target }));
+  return archives;
+}
 export async function buildIndex(root, localStages = new Map()) {
-  const destinations = [];
-  for (const { source, manifest: authored } of await localPackages(root)) {
-    const destination = await buildPackage(
-      localStages.get(authored.id) ?? source,
-      path.join(root, 'dist'),
+  const archives = [];
+  for (const { source, manifest } of await localPackages(root))
+    archives.push(
+      ...(await buildPluginArchives(
+        localStages.get(manifest.id) ?? source,
+        path.join(root, 'dist'),
+      )),
     );
-    const manifest = await readJson(path.join(destination, 'manifest.json'));
-    await packPluginArchive(
-      destination,
-      path.join(root, 'dist', `${manifest.id}-${manifest.version}.echomod`),
-    );
-    destinations.push(destination);
-  }
-  return destinations;
+  return archives.map((item) => item.file);
 }
 // Local official packages and remote curated entries are independent. Preparing
 // a local package never requires another author's source or rewrites their entry.
@@ -466,26 +505,31 @@ export async function prepareIndex(root) {
       );
   }
   const destinations = await buildIndex(root);
+  const groups = new Map();
+  for (const file of destinations) {
+    const packaged = await validatePackage(file);
+    const { artifact } = releaseLocation(config.repository, packaged);
+    if (!groups.has(packaged.id)) groups.set(packaged.id, []);
+    groups.get(packaged.id).push(await publicationEntry(file, { artifact }));
+  }
   const publications = path.join(root, 'dist/publications');
   await mkdir(publications, { recursive: true });
-  for (let i = 0; i < sources.length; ++i) {
-    const { manifest, source } = sources[i];
-    const filename = `${manifest.id}-${manifest.version}.echomod`;
-    const { artifact } = releaseLocation(config.repository, manifest);
-    const file = path.join(root, 'dist', filename);
-    const entry = await indexEntry(file, {
+  for (const { manifest, source } of sources) {
+    const publication = combinePublications(groups.get(manifest.id));
+    const entry = parseEntry({
+      id: manifest.id,
       repo: config.repository,
       ref: config.ref ?? 'HEAD',
       path: path.relative(root, source).split(path.sep).join('/'),
     });
     const previous = published.plugins.findIndex((value) => value.id === entry.id);
-    if (previous >= 0 && published.plugins[previous].repository !== parseEntry(entry).repository)
+    if (previous >= 0 && published.plugins[previous].repository !== entry.repository)
       throw new Error(`Local package conflicts with a curated author: ${entry.id}`);
     const portable = { id: entry.id, path: entry.path };
     if (entry.ref && entry.ref !== 'HEAD') portable.ref = entry.ref;
     if (previous >= 0) published.original.plugins[previous] = portable;
     else published.original.plugins.push(portable);
-    const publication = await publicationEntry(file, { artifact });
+
     // Candidate metadata stays beside local outputs until the asset is published.
     const manifestFile = path.join(publications, `${manifest.id}.json`);
     const pending = `${manifestFile}.${randomUUID()}.tmp`;

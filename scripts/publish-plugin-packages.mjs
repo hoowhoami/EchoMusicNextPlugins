@@ -21,9 +21,11 @@ import {
   parseEntry,
   readIndex,
   releaseLocation,
-  parsePublication,
+  parsePublications,
+  combinePublications,
   downloadPublication,
 } from '../packages/tools/index.mjs';
+import { helperTargets, packageName } from '../packages/tools/platform-helpers.mjs';
 import { readJson } from '../packages/tools/contract.mjs';
 import { planPlugins, buildTarget } from './plugin-plan.mjs';
 import { GitHubPluginReleases, digest } from './github-plugin-releases.mjs';
@@ -100,10 +102,10 @@ export async function preparePublication(root, { versions, expectedCommit, fetch
       sha256: publication.distribution.sha256,
       publication,
     };
-    const previous = items.get(item.tag);
+    const previous = items.get(item.name);
     if (previous && previous.sha256 !== item.sha256)
       throw Error(`Published package ${item.name} differs; choose a new version`);
-    items.set(item.tag, item);
+    items.set(item.name, item);
     return item;
   }
   try {
@@ -121,26 +123,28 @@ export async function preparePublication(root, { versions, expectedCommit, fetch
       const artifact = authored.distribution?.artifact;
       if (selected || (artifact && !artifact.startsWith('https:'))) {
         const locator = officialLocator(root, index, source.source, authored, versions);
-        if (artifact) {
-          const resolved = parsePublication(authored, locator);
-          let previous;
-          if (
-            artifact === `artifacts/${authored.id}-${authored.version}.echomod` &&
-            legacy.includes(artifact)
-          ) {
-            previous = await publicationEntry(path.join(root, artifact), { artifact });
-          } else if (artifact === releaseLocation(config.repository, authored).artifact) {
-            const bytes = await downloadPublication(
-              resolved.artifactUrl,
-              128 * 1024 * 1024,
-              fetcher,
-            );
-            const file = path.join(temporary, `${authored.id}-previous.echomod`);
-            await writeFile(file, bytes);
-            previous = await publicationEntry(file, { artifact });
-          } else throw Error(`Unexpected previous official publication: ${authored.id}`);
-          if (!isDeepStrictEqual(previous, authored))
-            throw Error(`Existing package and author manifest differ: ${authored.id}`);
+        if (authored.distribution) {
+          for (const resolved of parsePublications(authored, locator)) {
+            const { artifact, manifest, sha256 } = resolved;
+            let file;
+            if (
+              artifact === `artifacts/${authored.id}-${authored.version}.echomod` &&
+              legacy.includes(artifact)
+            ) {
+              file = path.join(root, artifact);
+            } else if (artifact === releaseLocation(config.repository, manifest).artifact) {
+              const bytes = await downloadPublication(
+                resolved.artifactUrl,
+                128 * 1024 * 1024,
+                fetcher,
+              );
+              file = path.join(temporary, 'previous.echomod');
+              await writeFile(file, bytes);
+            } else throw Error(`Unexpected previous official publication: ${authored.id}`);
+            const previous = await publicationEntry(file, { artifact });
+            if (!isDeepStrictEqual(previous, { ...manifest, distribution: { artifact, sha256 } }))
+              throw Error(`Existing package and author manifest differ: ${authored.id}`);
+          }
         }
       }
     }
@@ -148,15 +152,16 @@ export async function preparePublication(root, { versions, expectedCommit, fetch
       if (!target.selected) continue;
       const { id, version } = target;
       const previous = await readJson(path.join(target.source, 'manifest.json'));
-      const built = await buildTarget(target, temporary);
-      // Same-version publication cannot replace the already advertised bytes.
+      const packages = [];
+      for (const built of await buildTarget(target, temporary))
+        packages.push((await candidate(built.file)).publication);
+      const next = combinePublications(packages);
       if (
         version === previous.version &&
         previous.distribution &&
-        built.sha256 !== previous.distribution.sha256
+        !isDeepStrictEqual(previous.distribution, next.distribution)
       )
         throw Error(`Published package ${id}-${version} differs; choose a new version`);
-      await candidate(built.file);
     }
     for (const item of items.values()) await copyFile(item.file, path.join(output, item.name));
     // Only this digest crosses the job boundary through Actions outputs.
@@ -187,8 +192,15 @@ export async function publishPackages(
   if (receipt.commit !== expectedCommit || !isDeepStrictEqual(receipt.versions, versions))
     throw Error('Candidate commit or release versions differ');
   const expected = new Set(legacy.map((file) => path.basename(file)));
-  for (const [id, version] of Object.entries(versions))
-    expected.add(releaseLocation(config.repository, { id, version }).name);
+  for (const [id, version] of Object.entries(versions)) {
+    const source = sources.find((s) => s.manifest.id === id);
+    if (!source) throw Error('Not a local official plugin: ' + id);
+    const build = await readJson(path.join(source.source, 'plugin.config.json'));
+    if (Object.hasOwn(build, 'platformHelper')) {
+      for (const target of helperTargets)
+        expected.add(packageName({ id, version, requires: { platforms: [target] } }));
+    } else expected.add(packageName({ ...source.manifest, version }));
+  }
   const items = new Map();
   for (const publication of receipt.publications) {
     const { id, version, distribution } = publication;
@@ -203,7 +215,7 @@ export async function publishPackages(
     const sha256 = digest(await readFile(file));
     if (sha256 !== distribution.sha256)
       throw Error('Candidate package digest mismatch: ' + location.name);
-    items.set(location.tag, {
+    items.set(location.name, {
       ...location,
       id,
       version,
@@ -215,6 +227,7 @@ export async function publishPackages(
     });
   }
   if (expected.size) throw Error('Missing candidates: ' + [...expected].join(', '));
+  const groups = Map.groupBy(items.values(), (item) => item.tag);
   const metadata = new Map();
   const index = await readIndex(root, config.repository);
   const originalCount = index.plugins.length;
@@ -228,7 +241,10 @@ export async function publishPackages(
       id,
       version: selected ? versions[id] : version,
     });
-    metadata.set(path.join(source.source, 'manifest.json'), items.get(location.tag).publication);
+    metadata.set(
+      path.join(source.source, 'manifest.json'),
+      combinePublications(groups.get(location.tag).map((item) => item.publication)),
+    );
     if (selected) {
       const configFile = path.join(source.source, 'plugin.config.json');
       const build = await readJson(configFile);
@@ -248,9 +264,9 @@ export async function publishPackages(
   if (!items.size)
     return { changed: false, commit: expectedCommit, plugins: [], artifacts: [], migrated: 0 };
   // Preflight the complete batch before creating or changing any release.
-  for (const item of items.values()) item.inspected = await releases.inspect(item);
+  for (const group of groups.values()) group[0].inspected = await releases.inspect(group[0], group);
   await checkRemote();
-  for (const item of items.values()) await releases.publish(item, item.inspected);
+  for (const group of groups.values()) await releases.publish(group, group[0].inspected);
   await checkRemote();
   const paths = [];
   for (const [file, value] of metadata) {

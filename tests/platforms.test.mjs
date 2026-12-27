@@ -148,3 +148,39 @@ test(
     await assert.rejects(access(marker));
   },
 );
+
+test('split publications require exact, unique CPU targets and identical common metadata', async () => {
+  const { combinePublications, parsePublications } = await import('../packages/tools/index.mjs');
+  const locator = { id: manifest.id, repository: 'author/plugin', ref: 'HEAD' };
+  const variant = (target) => ({
+    ...manifest,
+    requires: { ...manifest.requires, platforms: [target] },
+    distribution: { artifact: target + '.echomod', sha256: 'a'.repeat(64) },
+  });
+  const local = variant('linux-x64'),
+    foreign = variant('linux-arm64');
+  assert.throws(() => combinePublications([local, local]));
+  assert.throws(() => combinePublications([local, { ...foreign, version: '2.0.0' }]));
+  const published = combinePublications([local, foreign]);
+  await validateManifest(published);
+  assert.deepEqual(
+    parsePublications(published, locator).map((x) => x.manifest.requires.platforms),
+    [['linux-x64'], ['linux-arm64']],
+  );
+  validateHostPlatform(local, { platform: 'linux', target: 'linux-x64' });
+  assert.throws(
+    () => validateHostPlatform(foreign, { platform: 'linux', target: 'linux-x64' }),
+    /host platform/,
+  );
+  for (const platforms of [['linux-x86'], ['macos', 'linux-arm64'], ['linux-x64', 'linux-x64']])
+    await assert.rejects(
+      validateManifest({ ...local, requires: { ...local.requires, platforms } }),
+      /Invalid manifest/,
+    );
+  const bad = structuredClone(published);
+  bad.distribution.targets['linux-arm64'].sha256 = 'bad';
+  assert.throws(() => parsePublications(bad, locator));
+  delete bad.distribution.targets['linux-arm64'];
+  assert.throws(() => parsePublications(bad, locator));
+  await assert.rejects(validateManifest(bad), /distribution targets/);
+});

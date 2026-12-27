@@ -14,7 +14,7 @@ manifest.entry指产物路径，plugin.config.json声明源码和静态资源：
 
 资源按原相对路径复制，不自动复制源码/依赖/账号数据/仓库文件。禁止链接、路径越界和资源覆盖entry/manifest/构建标记。纯JS依赖可bundle，其许可证由作者随包保留；原生QML plugin声明拒绝，DSP产品SDK仍待接入。
 
-跨仓库索引只收录 `id/repo/ref/path`，作者清单的 `distribution` 提供包地址和哈希。发布命令及平台声明见 [包与依赖](plugin-packages.md)；`requires.platforms` 可限制支持的系统，省略表示所有平台。
+跨仓库索引只收录 `id/repo/ref/path`，作者清单的 `distribution` 提供包地址和哈希。发布命令及平台声明见 [包与依赖](plugin-packages.md)；`requires.platforms` 可限制支持的系统和处理器架构，省略表示所有平台。
 
 本地构建清单在 `echo-plugin.build.json`，与公开索引分开。`build-index` 构建其中明确列出的本地插件；`prepare-index` 将候选清单与包写入 dist，仅更新索引定位并保留第三方条目；正式包先上传 GitHub Releases 并验证，再更新作者 manifest；`check-index` 不读取第三方本地源码；`check-published` 联网校验每条作者清单和实际包。频谱仍在本仓库维护，第三方可独立维护仓库。生成入口只需放在 .echomod 内。
 

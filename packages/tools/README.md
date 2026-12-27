@@ -15,7 +15,7 @@ build先严格类型检查，再bundling/transpile，资源仅复制config.asset
 
 1.0.0的build正式输出.echomod并保留开发目录；validate同时支持两者，容器验证包含CRC/路径/链接/预算。源schema2的产物/哈希及插件依赖见[插件指南](../../docs/plugin-packages.md)。
 
-官方索引只收录 id/repo/ref/path；应用从作者 manifest.json 的 distribution 读取最新包地址和哈希，作者升级无需修改官方源。完整字段与发布顺序见[发布指南](../../docs/plugin-packages.md)。
+官方索引只收录 id/repo/ref/path；应用从作者 manifest.json 的 distribution 读取通用包或各平台包的地址和哈希，作者升级无需修改官方源。完整字段与发布顺序见[发布指南](../../docs/plugin-packages.md)。
 
 ```sh
 # 先发布实际包，再用其内容生成作者 manifest 的发布字段。

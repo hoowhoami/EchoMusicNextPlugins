@@ -50,7 +50,7 @@ export class GitHubPluginReleases {
     return response.status === 204 ? undefined : response.json();
   }
 
-  async inspect(item) {
+  async inspect(item, group = [item]) {
     const base = `/repos/${this.repo}`;
     const release = await this.request(`${base}/releases/tags/${encodeURIComponent(item.tag)}`, {
       missing: true,
@@ -76,12 +76,16 @@ export class GitHubPluginReleases {
       if (entries.length < 100) break;
       if (page >= 10) throw Error(`Too many release assets: ${item.tag}`);
     }
+    return { release, matches: group.map((file) => this.matchAsset(file, release, assets)) };
+  }
+
+  matchAsset(item, release, assets) {
     const matching = assets.filter((value) => value.name === item.name);
     if (matching.length > 1) throw Error(`Duplicate release asset: ${item.name}`);
     const asset = matching[0];
     // A failed upload may leave GitHub's empty starter object in our draft.
     if (release.draft && asset?.state === 'starter' && asset.size === 0)
-      return { release, incompleteAsset: asset };
+      return { incompleteAsset: asset };
     if (asset) {
       if (
         asset.state !== 'uploaded' ||
@@ -92,12 +96,13 @@ export class GitHubPluginReleases {
     } else if (!release.draft) {
       throw Error(`Published release is missing its package: ${item.tag}`);
     }
-    return { release, asset };
+    return { asset };
   }
 
-  async publish(item, inspected) {
+  async publish(group, inspected) {
+    const [item] = group;
     const base = `/repos/${this.repo}`;
-    let { release, asset, incompleteAsset } = inspected ?? {};
+    let { release } = inspected ?? {};
     if (!release) {
       release = await this.request(`${base}/releases`, {
         method: 'POST',
@@ -105,13 +110,25 @@ export class GitHubPluginReleases {
           tag_name: item.tag,
           target_commitish: item.commit,
           name: `${item.id} ${item.version}`,
-          body: `Plugin package from source commit ${item.commit}.\n\nSHA-256: ${item.sha256}`,
+          body: `Plugin package from source commit ${item.commit}.\n\nSHA-256:\n${group.map((file) => file.name + ' ' + file.sha256).join('\n\n')}`,
           draft: true,
           prerelease: item.version.split('+')[0].includes('-'),
           make_latest: 'false',
         },
       });
     }
+    for (const [i, file] of group.entries())
+      await this.upload(file, release, inspected?.matches[i]);
+    if (release.draft)
+      await this.request(`${base}/releases/${release.id}`, {
+        method: 'PATCH',
+        body: { draft: false, make_latest: 'false' },
+      });
+    for (const file of group) await this.verify(file);
+  }
+
+  async upload(item, release, { asset, incompleteAsset } = {}) {
+    const base = `/repos/${this.repo}`;
     if (incompleteAsset)
       await this.request(`${base}/releases/assets/${incompleteAsset.id}`, { method: 'DELETE' });
     if (!asset) {
@@ -135,12 +152,6 @@ export class GitHubPluginReleases {
       )
         throw Error(`Uploaded release asset verification failed: ${item.name}`);
     }
-    if (release.draft)
-      await this.request(`${base}/releases/${release.id}`, {
-        method: 'PATCH',
-        body: { draft: false, make_latest: 'false' },
-      });
-    await this.verify(item);
   }
 
   async verify(item) {

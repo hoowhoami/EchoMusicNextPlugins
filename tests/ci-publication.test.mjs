@@ -4,9 +4,12 @@ import path from 'node:path';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, mkdir, cp, readFile, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, cp, readFile, writeFile, rm, readdir } from 'node:fs/promises';
+import { helperTargets } from '../packages/tools/platform-helpers.mjs';
+import { unpackPluginArchive } from '../packages/tools/archives.mjs';
+import { writeHelpers } from './helper-fixture.mjs';
 import { buildPluginArchive } from '../packages/tools/packages.mjs';
-import { publicationEntry, releaseLocation } from '../packages/tools/index.mjs';
+import { parsePublications, publicationEntry, releaseLocation } from '../packages/tools/index.mjs';
 import { preparePublication, publishPackages } from '../scripts/publish-plugin-packages.mjs';
 import { GitHubPluginReleases, digest } from '../scripts/github-plugin-releases.mjs';
 
@@ -65,9 +68,11 @@ async function fixture(t) {
         undefined,
         'never send the API credential to downloads',
       );
-      const record = [...records.values()].find((value) => value.artifact === url.href);
-      if (!record || record.draft || !record.bytes) return new Response('', { status: 404 });
-      return new Response(state.corruptDownload ? Buffer.from('corrupt download') : record.bytes);
+      const record = [...records.values()].find((value) => value.downloads.has(url.href));
+      if (!record || record.draft) return new Response('', { status: 404 });
+      return new Response(
+        state.corruptDownload ? Buffer.from('corrupt download') : record.downloads.get(url.href),
+      );
     }
     assert.equal(options.headers.Authorization, 'Bearer test-only');
     if (url.pathname.includes('/git/ref/')) return json({}, 404);
@@ -80,7 +85,7 @@ async function fixture(t) {
         (value) => value.id === Number(url.pathname.split('/')[5]),
       );
       assert.ok(record.draft, 'uploads only go to a draft');
-      if (state.failUpload) {
+      if (state.failUpload || state.failAt === record.downloads.size) {
         record.asset = {
           id: record.id,
           name: url.searchParams.get('name'),
@@ -98,6 +103,8 @@ async function fixture(t) {
         state: 'uploaded',
       };
       record.artifact = `https://github.com/test/official/releases/download/${encodeURIComponent(record.tag_name)}/${encodeURIComponent(record.asset.name)}`;
+      record.downloads.set(record.artifact, record.bytes);
+      record.assets.push(record.asset);
       return json(record.asset, 201);
     }
     if (method === 'DELETE') {
@@ -117,6 +124,8 @@ async function fixture(t) {
       const record = {
         id: records.size + 1,
         tag_name: body.tag_name,
+        downloads: new Map(),
+        assets: [],
         draft: true,
         upload_url: `https://uploads.github.com/repos/Test/Official/releases/${records.size + 1}/assets{?name,label}`,
       };
@@ -131,7 +140,10 @@ async function fixture(t) {
       record.draft = false;
       return json(record);
     }
-    if (url.pathname.endsWith('/assets')) return json(record.asset ? [record.asset] : []);
+    if (url.pathname.endsWith('/assets'))
+      return json(
+        record.asset?.state === 'starter' ? [...record.assets, record.asset] : record.assets,
+      );
     throw Error(`Unexpected API request ${url}`);
   };
   const releases = new GitHubPluginReleases(config.repository, { token: 'test-only', fetcher });
@@ -421,4 +433,65 @@ test('release only accepts the exact verified files, commit and versions without
     else process.env.ECHO_QSB = old;
   }
   assert.deepEqual(records.get('spectrum-visualizer-v1.0.1').bytes, bytes);
+});
+
+test('one release contains six isolated helpers, resumes a partial draft and verifies every variant', async (t) => {
+  const { root, git, publish, records, state, events, pushed } = await fixture(t);
+  const source = path.join(root, 'speaker');
+  await mkdir(source);
+  for (const file of [
+    'src',
+    'Settings.qml',
+    'icon.svg',
+    'LICENSE',
+    'NOTICE',
+    'manifest.json',
+    'plugin.config.json',
+  ])
+    await cp(new URL('../plugins/xiaomi-cast/' + file, import.meta.url), path.join(source, file), {
+      recursive: true,
+    });
+  const manifest = JSON.parse(await readFile(path.join(source, 'manifest.json')));
+  delete manifest.distribution;
+  manifest.version = '1.0.0';
+  await writeFile(path.join(source, 'manifest.json'), JSON.stringify(manifest));
+  await writeHelpers(source, 'xiaomi-cast-helper');
+  const config = JSON.parse(await readFile(path.join(root, 'echo-plugin.build.json')));
+  config.plugins.push('speaker');
+  await writeFile(path.join(root, 'echo-plugin.build.json'), JSON.stringify(config));
+  await git('add', 'speaker', 'echo-plugin.build.json');
+  await git('commit', '-m', 'platform fixtures');
+  await git('push', 'origin', 'main');
+  const commit = await git('rev-parse', 'HEAD');
+  const versions = { 'xiaomi-cast': '1.0.0' };
+  state.failAt = 2;
+  await assert.rejects(publish(versions, commit), /HTTP 503/);
+  const release = records.get('xiaomi-cast-v1.0.0');
+  assert.equal(release.draft, true);
+  assert.equal(release.assets.length, 2);
+  assert.ok(!JSON.parse(await pushed('speaker/manifest.json')).distribution);
+  state.failAt = undefined;
+  const result = await publish(versions, commit);
+  assert.equal(release.draft, false);
+  assert.equal(release.assets.length, 6);
+  const published = JSON.parse(await pushed('speaker/manifest.json'));
+  const resolved = parsePublications(published, { id: 'xiaomi-cast' });
+  assert.equal(resolved.length, 6);
+  assert.deepEqual(published.requires.platforms, helperTargets);
+  for (const entry of resolved) {
+    const [target] = entry.manifest.requires.platforms;
+    const file = result.artifacts.find((f) => f.endsWith('-' + target + '.echomod'));
+    assert.equal(digest(await readFile(file)), entry.sha256);
+    assert.ok(entry.artifactUrl.endsWith('/' + path.basename(file)));
+    const unpacked = path.join(root, 'build', 'unpacked-' + target);
+    await unpackPluginArchive(file, unpacked);
+    assert.deepEqual(await readdir(path.join(unpacked, 'bin')), [target]);
+    assert.deepEqual(
+      JSON.parse(await readFile(path.join(unpacked, 'manifest.json'))),
+      entry.manifest,
+    );
+  }
+  const before = events.filter((e) => e.method !== 'GET').length;
+  assert.equal((await publish(versions, result.commit)).changed, false);
+  assert.equal(events.filter((e) => e.method !== 'GET').length, before);
 });

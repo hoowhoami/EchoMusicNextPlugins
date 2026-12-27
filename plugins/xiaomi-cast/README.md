@@ -21,7 +21,7 @@
 
 投放在线曲库歌曲时，L05B、L05C、LX05、LX06、L16A 使用 MP3，最高为高品质。其他机型可用 MP3 和 FLAC，最高为无损。支持音频格式筛选的宿主会先尝试同档可播的备用地址，再逐档降低音质，不会改变保存的音质偏好。
 
-如果播放进度正常，但音箱断续或无声，请检查电脑是否同时通过蓝牙向这台音箱播放声音。其他应用或系统提示音也可能让音箱切回蓝牙输入。将系统音频输出切到电脑扬声器等其他设备，或断开与这台音箱的蓝牙连接即可排查。仅连接蓝牙、没有通过它播放声音时，通常无需断开。局域网中转和公网直链都可能遇到这种情况。
+每次投放连接成功后，插件会弹出一次蓝牙排查提示，切歌或暂停后继续播放不会重复提示。若投放断续或无声，请手动断开电脑与这台小爱音箱的蓝牙连接。其他应用或系统提示音也可能让音箱切回蓝牙输入。插件不会检测或断开蓝牙，看到提示并不代表已连接蓝牙。
 
 异地播放卡顿时，可打开「公网直链使用标准音质」，下一首在线歌曲起生效。只影响实际走公网直链的歌曲。本机和局域网中转的音质不变。当前歌曲可在播放器音质菜单中选择「标准」。
 
@@ -29,14 +29,14 @@
 
 ## 正式安装包
 
-[GitHub Release](https://github.com/hoowhoami/EchoMusicNextPlugins/releases/tag/xiaomi-cast-v1.0.1) 与插件市场使用同一个安装包，包含 Windows、macOS 和 Linux 的 x64、ARM64 辅助程序。宿主会按运行平台选择相应程序。
+通过插件市场安装时，支持分包的宿主自动选择当前系统和架构。手动下载 [GitHub Release](https://github.com/hoowhoami/EchoMusicNextPlugins/releases) 附件时，请选择与播放器匹配的文件，例如 `windows-x64` 或 `macos-arm64`。1.0.1 及更早的正式版使用通用包。
 
 ## GitHub Actions 构建
 
-在 [Build Xiaomi Cast](../../.github/workflows/xiaomi-cast.yml) 中手动运行工作流。Windows、macOS 和 Linux 分别构建 X64 与 ARM64 包。在运行页面的 Artifacts 中下载对应系统和处理器的 `xiaomi-cast-系统-架构`，解压后安装其中的 `.echomod`。单独运行只上传测试包。正式发布时由 [Plugin SDK and packages](../../.github/workflows/check.yml) 调用该工作流，合并并校验六个辅助程序，验证公开下载后再更新发布清单和市场索引。
+在 [Build Xiaomi Cast](../../.github/workflows/xiaomi-cast.yml) 中手动运行工作流。Windows、macOS 和 Linux 分别构建 X64 与 ARM64 包。在运行页面的 Artifacts 中下载对应系统和处理器的 `xiaomi-cast-系统-架构`，解压后安装其中的 `.echomod`。单独运行只上传测试包。正式发布时由 [Plugin SDK and packages](../../.github/workflows/check.yml) 调用该工作流，分别打包六个辅助程序。每个安装包只包含一个程序，所有附件公开下载验证通过后再更新市场清单。
 
 ## 本机构建
 
-安装 Node.js 24、Rust 和本平台编译工具后，在插件仓根目录执行 `npm ci` 和 `npm run build:xiaomi-cast`。生成的 `dist/xiaomi-cast-<版本号>.echomod` 含本机架构程序，仅用于对应平台。独立构建不会改动公开索引。离线测试用 `cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir build/xiaomi-cast` 和 `node --test tests/xiaomi-cast.test.mjs`。
+安装 Node.js 24、Rust 和本平台编译工具后，在插件仓根目录执行 `npm ci` 和 `npm run build:xiaomi-cast`。生成的 `dist/xiaomi-cast-<版本号>-<系统>-<架构>.echomod` 含本机架构程序，仅用于对应平台。独立构建不会改动公开索引。离线测试用 `cargo test --release --locked --manifest-path plugins/xiaomi-cast/helper/Cargo.toml --target-dir build/xiaomi-cast` 和 `node --test tests/xiaomi-cast.test.mjs`。
 
 本插件适用 GPL-3.0-only，原始来源与修改说明见 [NOTICE](NOTICE) 及 [LICENSE](LICENSE)。

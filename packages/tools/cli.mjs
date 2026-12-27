@@ -5,12 +5,17 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
-import { readJson } from './contract.mjs';
 import { checkBindings, checkHost } from './contract.mjs';
-import { readIndex, indexEntry, publicationEntry, checkPublished } from './index.mjs';
 import {
-  buildPackage,
-  buildPluginArchive,
+  readIndex,
+  indexEntry,
+  publicationEntry,
+  checkPublished,
+  releaseLocation,
+  combinePublications,
+} from './index.mjs';
+import {
+  buildPluginArchives,
   buildIndex,
   localPackages,
   validatePackage,
@@ -22,6 +27,7 @@ const usage = `echo-plugin build <source> [--out <directory>]
 echo-plugin validate <built-package>
 echo-plugin index-entry <package.echomod> --repo <github-url> [--ref <branch>] [--path <plugin-directory>]
 echo-plugin publish-manifest <package.echomod> --artifact <path-or-https-url> [--out <manifest.json>]
+echo-plugin publish-manifest <packages...> --repo <github-url> [--out <manifest.json>]
 echo-plugin build-index [--root <repository>]
 echo-plugin prepare-index [--root <repository>]
 echo-plugin check-published [--root <repository>] [--repo <github-url>] [--scope all|official|third-party]
@@ -48,19 +54,36 @@ try {
     },
   });
   const [command, input, ...extra] = positionals;
-  if (extra.length) throw new Error('Unexpected positional arguments');
+  if (extra.length && command !== 'publish-manifest')
+    throw new Error('Unexpected positional arguments');
   const root = path.resolve(values.root ?? '.');
   if (values.help) console.info(usage);
   else if (command === 'build' && input)
-    console.info(
-      (await buildPluginArchive(path.resolve(input), values.out ?? path.join(root, 'dist'))).file,
-    );
+    for (const archive of await buildPluginArchives(
+      path.resolve(input),
+      values.out ?? path.join(root, 'dist'),
+    ))
+      console.info(archive.file);
   else if (command === 'validate' && input)
     console.info((await validatePackage(path.resolve(input))).id);
   else if (command === 'index-entry' && input)
     console.info(JSON.stringify(await indexEntry(path.resolve(input), values), null, 2));
   else if (command === 'publish-manifest' && input) {
-    const publication = await publicationEntry(path.resolve(input), values);
+    if (values.artifact && (extra.length || values.repo))
+      throw Error('Use --repo for a group of Release assets');
+    const packages = [];
+    for (const filename of [input, ...extra]) {
+      const file = path.resolve(filename);
+      let artifact = values.artifact;
+      if (values.repo) {
+        const location = releaseLocation(values.repo, await validatePackage(file));
+        if (path.basename(file) !== location.name)
+          throw Error('Expected Release asset ' + location.name);
+        artifact = location.artifact;
+      }
+      packages.push(await publicationEntry(file, { artifact }));
+    }
+    const publication = combinePublications(packages);
     const body = `${JSON.stringify(publication, null, 2)}\n`;
     if (values.out) {
       const file = path.resolve(values.out),
@@ -75,10 +98,7 @@ try {
       console.info(file);
     } else console.info(body.trimEnd());
   } else if (command === 'build-index')
-    for (const destination of await buildIndex(root)) {
-      const manifest = await readJson(path.join(destination, 'manifest.json'));
-      console.info(path.join(root, 'dist', `${manifest.id}-${manifest.version}.echomod`));
-    }
+    for (const file of await buildIndex(root)) console.info(file);
   else if (command === 'prepare-index') console.info(await prepareIndex(root));
   else if (command === 'check-published')
     console.info(
@@ -98,26 +118,23 @@ try {
   } else if (command === 'test-host' && values.host) {
     const host = path.resolve(values.host);
     const contract = await checkHost(host);
-    let destinations;
-    if (input) {
-      destinations = [path.resolve(input)];
-    } else {
-      const directories = await buildIndex(root);
-      destinations = await Promise.all(
-        directories.map(async (directory) => {
-          const manifest = await readJson(path.join(directory, 'manifest.json'));
-          return path.join(root, 'dist', `${manifest.id}-${manifest.version}.echomod`);
-        }),
-      );
+    const files = input ? [path.resolve(input)] : await buildIndex(root);
+    if (!files.length) throw new Error('Host acceptance requires at least one actual package');
+    const candidates = new Map();
+    for (const file of files) {
+      const manifest = await validatePackage(file);
+      if (!candidates.has(manifest.id)) candidates.set(manifest.id, []);
+      candidates.get(manifest.id).push({ file, manifest });
     }
-    if (!destinations.length)
-      throw new Error('Host acceptance requires at least one actual package');
     const packages = new Map();
-    for (const destination of destinations) {
-      const manifest = await validatePackage(destination);
-      validateHostPlatform(manifest, contract);
-      packages.set(manifest.id, destination);
+    for (const [id, group] of candidates) {
+      const matching =
+        group.find((item) => item.manifest.requires.platforms?.includes(contract.target)) ??
+        group[0];
+      validateHostPlatform(matching.manifest, contract);
+      packages.set(id, matching.file);
     }
+    const destinations = [...packages.values()];
     const logDirectory = path.join(root, 'build/host-smoke-logs');
     await mkdir(logDirectory, { recursive: true });
     const execute = promisify(execFile);

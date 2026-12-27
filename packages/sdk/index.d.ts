@@ -10,6 +10,7 @@ declare module 'echo:plugin-sdk' {
     path?: string;
   }
   export type PluginPlatform = 'windows' | 'macos' | 'linux';
+  export type PluginTarget = `${PluginPlatform}-${'x64' | 'arm64'}`;
   export interface PluginManifest {
     schemaVersion: 1;
     id: string;
@@ -23,7 +24,7 @@ declare module 'echo:plugin-sdk' {
       sdkVersion: string;
       features: string[];
       /** Omit for all platforms. Requires the manifest.platforms feature. */
-      platforms?: PluginPlatform[];
+      platforms?: PluginPlatform[] | PluginTarget[];
     };
     capabilities: string[];
     /** Explicit per-activation limits. Requires graphics and graphics.limits. */
@@ -49,10 +50,12 @@ declare module 'echo:plugin-sdk' {
     loadBefore?: string[];
     windows?: PluginWindowDefinition[];
   }
-  export interface PluginDistribution {
+  export interface PluginArtifact {
     artifact: string;
     sha256: string;
   }
+  export type PluginDistribution =
+    PluginArtifact | { targets: Partial<Record<PluginTarget, PluginArtifact>> };
   /** Author-repository manifest; distribution is excluded from the packaged manifest. */
   export interface PublishedPluginManifest extends PluginManifest {
     distribution: PluginDistribution;

@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import {
   localPackages,
   validateManifest,
-  buildPluginArchive,
+  buildPluginArchives,
 } from '../packages/tools/packages.mjs';
 import { readJson, rangeContains } from '../packages/tools/contract.mjs';
 
@@ -66,5 +66,5 @@ export async function buildTarget(target, output) {
     if (!packs || !existsSync(path.join(packs, target.id, 'index.json')))
       throw Error(`Publication requires the complete native shader bundle for ${target.id}`);
   }
-  return buildPluginArchive(target.source, output, { version: target.version });
+  return buildPluginArchives(target.source, output, { version: target.version });
 }

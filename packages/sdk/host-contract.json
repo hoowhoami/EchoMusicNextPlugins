@@ -307,6 +307,7 @@
   "qtVersion": "6.12.1",
   "schemaVersion": 1,
   "sdkVersion": "1.0.0",
+  "target": "macos-arm64",
   "types": {
     "AppearanceConfiguration": {
       "enums": [],

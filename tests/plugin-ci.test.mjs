@@ -35,7 +35,7 @@ test('plain plugins build only their selected versions without Qt', async (t) =>
     else process.env.ECHO_QSB = before;
   });
   for (const target of plan.targets) {
-    const { file } = await buildTarget(target, out);
+    const [{ file }] = await buildTarget(target, out);
     const manifest = await validatePackage(file);
     assert.equal(manifest.id, target.id);
     assert.equal(manifest.version, versions[target.id]);
