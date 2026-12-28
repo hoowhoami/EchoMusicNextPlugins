@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "folia-lyrics-skin",
   "name": "Folia 歌词皮肤",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "format": "echomod",
   "kind": "qml-js",
   "entry": "entry.mjs",
@@ -11,7 +11,7 @@
   "license": "AGPL-3.0-only",
   "tags": ["播放页", "歌词", "皮肤", "Folia"],
   "requires": {
-    "hostVersion": ">=0.1.16",
+    "hostVersion": ">=0.1.17",
     "sdkVersion": ">=1.0.0 <2.0.0",
     "features": [
       "lifecycle",
@@ -67,8 +67,9 @@
     "renderTargetBytes": 805306368,
     "maxCommands": 128
   },
+  "changelog": "修复部分歌词样式恢复默认设置或重新打开歌词页时可能崩溃、文字缺失或预览卡住的问题。修复全局设置恢复默认后，未完成的封面取色可能覆盖默认主题的问题。",
   "distribution": {
-    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.5/folia-lyrics-skin-1.0.5.echomod",
-    "sha256": "ffcb53f8d0bebfdcc0933148dfafdec21fca002ae47ce7f7fb0b32a17a5dfa70"
+    "artifact": "https://github.com/hoowhoami/echomusicnextplugins/releases/download/folia-lyrics-skin-v1.0.6/folia-lyrics-skin-1.0.6.echomod",
+    "sha256": "19d51884743324c859bb0996e894429da6058a17c2d00bb227f5bcfe1a4b6734"
   }
 }
