@@ -41,9 +41,10 @@ Item {
     property string _key: ""
     function stop(): void {
         ++_generation;
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         piecesTask.stop();
         measurementTask.stop();
         nextMeasurementTask.stop();
@@ -267,8 +268,10 @@ Item {
         piecesTask.stop();
         measurementTask.stop();
         nextMeasurementTask.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
+        _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
     }
     Timer {
         id: debounce

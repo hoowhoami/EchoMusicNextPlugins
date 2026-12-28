@@ -56,9 +56,10 @@ Item {
         frameDeferred.stop();
         piecesDeferred.stop();
         measureDeferred.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         step.stop();
         retry.stop();
         debounce.stop();

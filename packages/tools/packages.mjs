@@ -273,6 +273,18 @@ async function exists(file) {
   }
 }
 
+export function buildVersion(manifest, config, version) {
+  if (!Object.hasOwn(config, 'pendingVersion')) return version ?? manifest.version;
+  const pending = config.pendingVersion;
+  if (
+    typeof pending !== 'string' ||
+    !/^\d+\.\d+\.\d+$/.test(pending) ||
+    !rangeContains('>' + manifest.version, pending)
+  )
+    throw Error('pendingVersion must be higher than the published version of ' + manifest.id);
+  return version ?? pending;
+}
+
 export async function buildPackage(source, outputRoot, { version, target } = {}) {
   source = await realpath(source);
   const authored = await readJson(path.join(source, 'manifest.json'));
@@ -286,6 +298,7 @@ export async function buildPackage(source, outputRoot, { version, target } = {})
           'assets',
           'shaders',
           'modules',
+          'pendingVersion',
           'pendingRequirements',
           'pendingChangelog',
           'platformHelper',
@@ -320,7 +333,10 @@ export async function buildPackage(source, outputRoot, { version, target } = {})
       throw Error('Platform helper packages require a build target and bin assets');
     authored.requires.platforms = [target];
   }
-  const manifest = await validateManifest({ ...authored, version: version ?? authored.version });
+  const manifest = await validateManifest({
+    ...authored,
+    version: buildVersion(authored, config, version),
+  });
   const modules = config.modules ?? [];
   if (!Array.isArray(modules) || modules.length > 32)
     throw new Error('modules must contain at most 32 package-relative input paths');

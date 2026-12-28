@@ -70,7 +70,7 @@ echo-plugin index-entry dist/my-plugin-1.0.0.echomod \
 
 ### 官方 Release 发布
 
-已发布插件要提高宿主版本要求或新增必需的 SDK 能力时，在 `plugin.config.json` 的 `pendingRequirements` 中填写 `hostVersion` 或 `additionalFeatures`，保持公开的 `manifest.json` 和线上包一致。开发构建和发布候选会合并这些要求并执行 SDK 校验。发布时指定更高的插件版本。CI 验证公开下载后会在同一次提交中更新清单并移除 `pendingRequirements`。
+已发布插件可在 `plugin.config.json` 中用 `pendingVersion` 指定高于已发布版本的开发包版本，用 `pendingChangelog` 填写更新说明。提高宿主版本要求或新增必需的 SDK 能力时，在 `pendingRequirements` 中填写 `hostVersion` 或 `additionalFeatures`。本地构建和全量检查使用待发布版本，手动发布以明确填写的 `plugin_versions` 为准。公开的 `manifest.json` 保持与线上包一致。CI 验证公开下载后会在同一次提交中更新清单并移除该插件的待发布字段。
 
 在 `main` 手动运行 `Plugin SDK and packages`，`publish` 控制是否执行发布，`plugin_versions` 为明确的插件与版本映射（例如 `{"folia-lyrics-skin":"1.0.5"}`，版本由维护者选择）。关闭 `publish` 或从其它分支触发时仅构建检查。
 

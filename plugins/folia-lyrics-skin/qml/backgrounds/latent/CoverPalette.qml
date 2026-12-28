@@ -95,8 +95,10 @@ Item {
         _completed = false;
         finishDeferred.stop();
         retry.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
+        _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
     }
     Timer {
         id: finishDeferred

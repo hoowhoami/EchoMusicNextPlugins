@@ -1,5 +1,8 @@
 {
   "entry": "src/entry.ts",
+  "pendingVersion": "1.0.6",
+  "pendingRequirements": { "hostVersion": ">=0.1.17" },
+  "pendingChangelog": "修复部分歌词样式恢复默认设置或重新打开歌词页时可能崩溃、文字缺失或预览卡住的问题。修复全局设置恢复默认后，未完成的封面取色可能覆盖默认主题的问题。",
   "assets": ["qml", "assets", "LICENSE", "THIRD_PARTY_NOTICES.md", "README.md"],
   "modules": ["qml"],
   "shaders": [

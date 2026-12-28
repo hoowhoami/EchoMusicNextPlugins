@@ -10,6 +10,7 @@ import { unpackPluginArchive } from '../packages/tools/archives.mjs';
 import { writeHelpers } from './helper-fixture.mjs';
 import { buildPluginArchive } from '../packages/tools/packages.mjs';
 import { parsePublications, publicationEntry, releaseLocation } from '../packages/tools/index.mjs';
+import { planPlugins } from '../scripts/plugin-plan.mjs';
 import { preparePublication, publishPackages } from '../scripts/publish-plugin-packages.mjs';
 import { GitHubPluginReleases, digest } from '../scripts/github-plugin-releases.mjs';
 
@@ -260,7 +261,7 @@ test('new versions use Release assets and idempotent retries never commit or rep
   assert.equal(events.filter((value) => value.method === 'POST').length, uploads);
 });
 
-test('requirements and changelog switch together only after publication is verified', async (t) => {
+test('version, requirements and changelog switch together only after publication is verified', async (t) => {
   const { root, git, publish, pushed, state } = await fixture(t);
   const current = await publish({});
   const previous = await pushed('source/manifest.json');
@@ -271,8 +272,18 @@ test('requirements and changelog switch together only after publication is verif
   const file = path.join(root, configPath);
   const pendingRequirements = { hostVersion: '>=0.1.16', additionalFeatures: [feature] };
   const pendingChangelog = '新增播放属性。\n优化显示。';
-  const staged = { ...config, pendingRequirements, pendingChangelog };
+  const staged = { ...config, pendingVersion: '1.0.1', pendingRequirements, pendingChangelog };
+  await writeFile(file, JSON.stringify({ ...staged, pendingVersion: '1.0.0' }));
+  await assert.rejects(planPlugins(root, {}), /pendingVersion/);
   await writeFile(file, JSON.stringify(staged));
+  const [target] = (await planPlugins(root, {})).targets;
+  assert.equal(target.version, staged.pendingVersion);
+  const local = await buildPluginArchive(target.source, path.join(root, 'dist'));
+  const preview = await publicationEntry(local.file, { artifact: 'temporary.echomod' });
+  assert.equal(preview.version, staged.pendingVersion);
+  assert.equal(preview.requires.hostVersion, pendingRequirements.hostVersion);
+  assert.equal(preview.changelog, pendingChangelog);
+  assert.deepEqual(await readFile(path.join(root, 'source/manifest.json')), previous);
   await git('add', configPath);
   await git('commit', '-m', 'stage feature');
   await git('push', 'origin', 'main');

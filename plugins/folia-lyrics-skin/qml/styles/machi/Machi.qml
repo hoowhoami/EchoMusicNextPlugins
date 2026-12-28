@@ -113,9 +113,10 @@ Item {
         continueFrame.stop();
         commitView.stop();
         _viewChange = null;
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         _queue = [];
         _recording = null;
         _present = [];

@@ -29,8 +29,11 @@ ColumnLayout {
             keys = ["lyricsFontScale", "fontWeight", "fontStyle", "fontFamilies", "visualizerOpacity"];
         if (tab === 3)
             keys = keys.concat(["subtitleFontScale", "subtitleFontWeight", "subtitleFontStyle", "subtitleFontFamilies", "subtitleFontInheritsLyrics", "hideTranslationSubtitle"]);
-        if (tab === 4)
+        if (tab === 4) {
+            if (globalSettings.item)
+                globalSettings.item.themeSource.cancelGeneration();
             keys = keys.concat(["showText", "playerChromeVisibilityMode", "lyricFilterEnabled", "lyricFilterRegex", "themeMode", "themeDaylight", "themeAi", "themeCustom"]);
+        }
         const patch = {};
         for (const key of keys)
             if (key in Backend.defaults)
@@ -246,10 +249,12 @@ ColumnLayout {
                 }
             }
             Loader {
+                id: globalSettings
                 visible: active
                 Layout.fillWidth: true
                 active: root.tab === 4
                 sourceComponent: ColumnLayout {
+                    readonly property alias themeSource: themeSettings
                     spacing: 18
                     LyricFilterSettings {
                         Layout.fillWidth: true
@@ -257,6 +262,7 @@ ColumnLayout {
                         draft: root.draft
                     }
                     ThemeSourceSettings {
+                        id: themeSettings
                         Layout.fillWidth: true
                         plugin: root.plugin
                         settings: root.settings

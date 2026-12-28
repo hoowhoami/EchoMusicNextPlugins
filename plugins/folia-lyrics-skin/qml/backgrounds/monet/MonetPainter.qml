@@ -26,12 +26,14 @@ Item {
     property int textureUpdates: 0
     property bool _ready: false
     property bool _completed: false
+    property int _generation: 0
     width: 1920
     height: 1080
     function vector(values: var): var {
         return Qt.vector4d(values[0], values[1], values[2], 1);
     }
     function queueBake(): void {
+        ++_generation;
         _ready = false;
         if (_completed)
             refresh.restart();
@@ -92,7 +94,9 @@ Item {
         sourceComponent: Item {
             readonly property var output: finalImage
             readonly property string errorString: horizontal.status === ShaderEffect.Error ? horizontal.log : finalImage.status === ShaderEffect.Error ? finalImage.log : ''
+            property int scheduledGeneration: -1
             function updateTexture(): void {
+                scheduledGeneration = root._generation;
                 horizontalTexture.scheduleUpdate();
             }
             ShaderEffect {
@@ -116,7 +120,7 @@ Item {
                 smooth: true
                 visible: false
                 live: false
-                onScheduledUpdateCompleted: if (root._completed) {
+                onScheduledUpdateCompleted: if (root._completed && graph.item === parent && parent.scheduledGeneration === root._generation && root.live && root.visible && !root.errorString) {
                     ++root.textureUpdates;
                     root._ready = true;
                 }

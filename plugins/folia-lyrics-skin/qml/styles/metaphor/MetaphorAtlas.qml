@@ -183,6 +183,12 @@ Item {
         mipmap: true
         smooth: true
         onScheduledUpdateCompleted: if (root.phase === "freeze") {
+            if (!inputs.item || !inputs.item.ready || inputs.item.errorString) {
+                root._error = (inputs.item && inputs.item.errorString) || "Glyph capture lost its inputs";
+                root.phase = "error";
+                deadline.stop();
+                return;
+            }
             root.phase = "retire";
             root._frames = 0;
         }

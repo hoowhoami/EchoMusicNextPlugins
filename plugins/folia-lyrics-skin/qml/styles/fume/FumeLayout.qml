@@ -52,9 +52,10 @@ Item {
     signal ready(var result)
     function stop(): void {
         ++_generation;
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         verifyCache.stop();
         _cachedArticle = null;
         _rawRows = [];
@@ -380,8 +381,10 @@ Item {
         _ready = false;
         piecesTask.stop();
         nextMeasurementTask.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
+        _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
     }
     Timer {
         id: verifyCache

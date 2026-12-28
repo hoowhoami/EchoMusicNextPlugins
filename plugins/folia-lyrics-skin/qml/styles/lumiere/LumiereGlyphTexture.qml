@@ -211,8 +211,16 @@ Item {
         }
     }
     function finishBake(source, generation) {
-        if (!_complete || !live || !visible || source !== capture.item || generation !== _generation || !_accepted || _baked)
+        if (!_complete || !live || !visible || !source || source !== capture.item || generation !== _generation || !_accepted || _baked)
             return;
+        // A completed layer update can contain an empty draw after a native
+        // rejection. Keep that failure visible instead of publishing the layer.
+        for (const actor of _actors) {
+            if (!actor || !actor.published || actor.errorString || !actor.ready) {
+                fail(actor && actor.errorString || 'Lumiere glyph capture did not render');
+                return;
+            }
+        }
         _metrics = _actors.reduce((all, actor) => all.concat(JSON.parse(JSON.stringify(actor.metrics))), []);
         _preparedBatchCount = _actors.length;
         _preparedUploads = _actors.reduce((sum, actor) => sum + actor.textureUploads, 0);
@@ -294,7 +302,8 @@ Item {
             height: root.height
             font: sourceFont.value
             haloSampling: root.glyphSampling
-            maximumRasterScale: Math.min(32, root.texture.resolution / root._devicePixelRatio)
+            // Downsampling changes the target size, not the item's unit transform.
+            maximumRasterScale: Math.min(32, Math.max(1, root.texture.resolution / root._devicePixelRatio))
             // Sibling insertion order is the original source-over paint order.
             onLayoutChanged: if (root._complete && !root._resetting)
                 completion.restart()
@@ -316,7 +325,7 @@ Item {
             smooth: true
             visible: false
             live: false
-            onScheduledUpdateCompleted: root.finishBake(this, generation)
+            onScheduledUpdateCompleted: Qt.callLater(root.finishBake, this, generation)
         }
     }
     Loader {

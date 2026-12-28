@@ -18,6 +18,8 @@ Item {
     width: texture.width
     height: texture.height
     function reset(): void {
+        // A previous capture may still have queued its scratch Canvas teardown.
+        retire.stop();
         ready = false;
         _capture = false;
         _captureCompletions = 0;
@@ -33,6 +35,7 @@ Item {
     }
     onTextureChanged: reset()
     onLiveChanged: reset()
+    onVisibleChanged: reset()
     Component.onCompleted: reset()
     Item {
         id: contents
@@ -149,7 +152,7 @@ Item {
                         root.errorString = String(error.message || error);
                     }
                 }
-                onPainted: if (!root.errorString && !root._capture) {
+                onPainted: if (canvas.item === this && root.live && root.visible && !root.errorString && !root._capture) {
                     root._capture = true;
                     if (capture.item)
                         capture.item.scheduleUpdate();
@@ -170,7 +173,7 @@ Item {
             live: !root.ready
             smooth: true
             onScheduledUpdateCompleted: {
-                if (!root._capture)
+                if (capture.item !== this || !root._capture || root.ready || root.errorString)
                     return;
                 // Complete a fresh capture after Canvas.painted; an earlier
                 // scheduled capture may have completed in the same event turn.
@@ -186,7 +189,7 @@ Item {
     Timer {
         id: retire
         interval: 0
-        onTriggered: if (!root.retainProvider)
+        onTriggered: if (root.ready && !root.retainProvider)
             canvas.active = false
     }
     Loader {

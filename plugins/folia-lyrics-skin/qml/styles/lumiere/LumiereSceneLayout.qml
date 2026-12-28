@@ -82,9 +82,10 @@ Item {
         debounce.stop();
         step.stop();
         retry.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         _pending = null;
         _paths.clear();
         _queries = [];

@@ -128,10 +128,10 @@ Item {
             clear();
             return;
         }
+        const resources = Object.assign({}, _resources), ops = Object.assign({}, _ops), wanted = {};
         try {
             if (!targetAllowed)
                 throw Error('Diorama MSAA4 target exceeds 8192 axis or 1GiB attachment budget');
-            const resources = Object.assign({}, _resources), ops = Object.assign({}, _ops), wanted = {};
             for (const descriptor of frame.resources) {
                 const component = descriptor.kind === 'glyph' ? glyphResource : pointResource;
                 if (resources[descriptor.id])
@@ -164,6 +164,8 @@ Item {
                         throw Error('Cannot create Diorama 3D draw operation');
                     ops[descriptor.id] = item;
                 } else {
+                    if (item.resource !== resource)
+                        item.resource = resource;
                     item.descriptor = descriptor;
                     item.frame = frame;
                 }
@@ -188,6 +190,9 @@ Item {
                 throw Error('Diorama visible texture and atlas budget exceeded');
         } catch (error) {
             _error = String(error.message || error);
+            // Include children created before a later descriptor was rejected.
+            _resources = resources;
+            _ops = ops;
             clear();
         }
     }

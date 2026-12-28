@@ -78,9 +78,10 @@ Item {
         deferred.stop();
         _deferred = [];
         ++_generation;
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         step.stop();
         retry.stop();
         debounce.stop();
@@ -441,8 +442,10 @@ Item {
     Component.onDestruction: {
         deferred.stop();
         _deferred = [];
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
+        _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
     }
     Timer {
         id: debounce

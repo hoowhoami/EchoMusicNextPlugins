@@ -46,9 +46,10 @@ Item {
         ++_generation;
         refresh.stop();
         retry.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         preparation.cancel();
         _batches = [];
         _batch = [];

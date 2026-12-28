@@ -39,6 +39,14 @@ Item {
     property int lyricCount: 0
     property real lyricOffsetMs: 0
     property string trackRevision: ""
+    // The playback page and studio can scale the entire scene. Observe their
+    // logical zoom once, outside the animated camera and the entry tween.
+    readonly property real outerScale: {
+        let zoom = 1;
+        for (let item = root; item; item = item.parent)
+            zoom *= Math.abs(item.scale);
+        return Math.max(1, zoom);
+    }
     readonly property var article: preparation.article
     readonly property bool busy: preparation.busy
     readonly property bool renderReady: preparation.sourceCurrent && article !== null && !_budgetRejected && _actors.length === _batches.length && !grow.running && _actors.every(actor => actor.prefetchOnly || actor.posesCurrent && !actor._prepareRejected && !actor.errorString && actor.glyph.ready && actor.glyph.metrics.length === actor.contexts.length)
@@ -541,7 +549,7 @@ Item {
             // entry tween is monotone .985 -> 1; text/hero/viewport sizing is
             // already in each requested font size, and poses have unit scale.
             // DPR is applied by GlyphRun, outside this logical-scale bound.
-            maximumRasterScale: Fume.CAMERA_SCALE_MAX
+            maximumRasterScale: Math.min(32, Fume.CAMERA_SCALE_MAX * root.outerScale)
             glowEnabled: root.tuning.glowIntensity > 0
             onErrorStringChanged: ++root._paintRevision
             // Retiring a pool here would re-enter the cacheBytes binding while

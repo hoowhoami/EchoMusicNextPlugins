@@ -39,9 +39,10 @@ Item {
         if (!_completed)
             return;
         _cache.invalidate();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         measurementTask.stop();
         fragmentTask.stop();
         retry.stop();
@@ -202,8 +203,10 @@ Item {
         _completed = false;
         measurementTask.stop();
         fragmentTask.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
+        _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
     }
     Timer {
         id: prepare

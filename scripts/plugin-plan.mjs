@@ -5,6 +5,7 @@ import {
   localPackages,
   validateManifest,
   buildPluginArchives,
+  buildVersion,
 } from '../packages/tools/packages.mjs';
 import { readJson, rangeContains } from '../packages/tools/contract.mjs';
 
@@ -42,7 +43,7 @@ export async function planPlugins(root, versions, full = false) {
     targets.push({
       id: manifest.id,
       source,
-      version: selected ? versions[manifest.id] : manifest.version,
+      version: buildVersion(manifest, build, selected ? versions[manifest.id] : undefined),
       native,
       selected,
       qt: native || !!build.shaders?.length,

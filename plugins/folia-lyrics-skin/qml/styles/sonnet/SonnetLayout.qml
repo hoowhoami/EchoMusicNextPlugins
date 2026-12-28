@@ -65,9 +65,10 @@ Item {
         acceptStep.stop();
         piecesStep.stop();
         requestPiecesStep.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         _pending = null;
         _reading = false;
         _preparing = false;

@@ -202,15 +202,18 @@ Item {
     function release(): void {
         _submittedGraph = "";
         _firstEvents = null;
+        // Detach completion handlers before either cancellation or surface
+        // destruction can synchronously complete a submission.
+        const mip = _mipOperation, first = _firstFrameOperation;
+        _mipOperation = null;
+        _firstFrameOperation = null;
+        if (mip)
+            mip.cancel();
+        if (first)
+            first.cancel();
         canvasLoader.active = false;
         restoreSurface.restart();
-        if (_mipOperation)
-            _mipOperation.cancel();
-        if (_firstFrameOperation)
-            _firstFrameOperation.cancel();
-        _firstFrameOperation = null;
         _firstFrameCommands = null;
-        _mipOperation = null;
         _pendingCommands = null;
         if (_replay)
             _replay.destroy();

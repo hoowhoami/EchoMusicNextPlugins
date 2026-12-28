@@ -74,9 +74,10 @@ Item {
             _environment.dispose();
         _environment = null;
         cancelPaint();
-        if (_decodeOperation)
-            _decodeOperation.cancel();
+        const retiringOperation = _decodeOperation;
         _decodeOperation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         const cancelled = new Error('Monet image preparation canceled');
         if (_decodeCurrent)
             _decodeCurrent.reject(cancelled);

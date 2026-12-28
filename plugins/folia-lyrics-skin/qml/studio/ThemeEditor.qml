@@ -34,8 +34,12 @@ EchoDialog {
         _copy = null;
     }
     onClosed: destroy()
-    Component.onDestruction: if (_copy)
-        _copy.cancel()
+    Component.onDestruction: {
+        const operation = _copy;
+        _copy = null;
+        if (operation)
+            operation.cancel();
+    }
     Connections {
         target: root._copy
         function onCompleted(): void {

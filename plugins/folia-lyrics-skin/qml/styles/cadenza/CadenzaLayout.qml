@@ -80,9 +80,10 @@ Item {
     }
     function stopJob(): void {
         ++_generation;
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         _pending = null;
         prefetchTask.stop();
         piecesTask.stop();
@@ -332,8 +333,10 @@ Item {
         piecesTask.stop();
         measurementTask.stop();
         nextMeasurementTask.stop();
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
+        _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
     }
     Timer {
         id: step

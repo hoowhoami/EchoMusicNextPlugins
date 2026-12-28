@@ -32,6 +32,7 @@ private slots:
     void metalTexturePixels();
     void bloomPaddedAndTightPixels();
     void glyphBakingPixels();
+    void monetPainterRetirement();
     void floatTextureCodecPixels();
     void virtualPresentationState();
     void installedPlaybackPage();
@@ -566,6 +567,8 @@ void FoliaOffscreenTest::glyphBakingPixels()
 Item {
     id: root
     width: 540; height: 170
+    property real resolution: 2
+    property bool rejectCapture: false
     property string sampling: "static"
     property bool outline: false
     readonly property bool ready: glyph.ready
@@ -573,17 +576,22 @@ Item {
     Native.LumiereGlyphTexture {
         id: glyph
         glyphSampling: root.sampling
+        on_AcceptedChanged: if (_accepted && root.rejectCapture)
+            renderers[0].scale = 3
         baseFont: Qt.font({ family: "Arial" })
-        texture: ({ width: 520, height: 150, pixelWidth: 1040, pixelHeight: 300, resolution: 2,
+        texture: ({ width: 520, height: 150, pixelWidth: 520 * root.resolution, pixelHeight: 150 * root.resolution, resolution: root.resolution,
             commands: [{kind: "text",text: "山河 office ffi á 😀",x:12,y:70,stroke:root.outline,
-                style: {matrix:[2,0,0,0,2,0], font:'640 38px "Arial"', textBaseline:"middle", globalCompositeOperation:"source-over", globalAlpha:.8, fillStyle:"#dbac5f",strokeStyle:"#dbac5f",lineWidth:1.5}}] })
+                style: {matrix:[root.resolution,0,0,0,root.resolution,0], font:'640 38px "Arial"', textBaseline:"middle", globalCompositeOperation:"source-over", globalAlpha:.8, fillStyle:"#dbac5f",strokeStyle:"#dbac5f",lineWidth:1.5}}] })
     }
-    ShaderEffect {
+    Loader {
         x: 10; y: 10; width: 520; height: 150
-        property var source: glyph.output
-        property real outputAlpha: 1
-        fragmentShader: ")" +
+        active: glyph.ready
+        sourceComponent: ShaderEffect {
+            property var source: glyph.output
+            property real outputAlpha: 1
+            fragmentShader: ")" +
                        directory + R"(/glyph-prime.frag.qsb"
+        }
     }
 })")
                           .toUtf8(),
@@ -621,7 +629,53 @@ Item {
         QVERIFY2(maximum <= 3 && changed < before.size() / 1000,
                  "Compact glyph baking changed pixels");
     }
+    root->setProperty("rejectCapture", true);
+    root->setProperty("resolution", 0.5);
+    QVERIFY(awaitEvent([&] { return !root->property("error").toString().isEmpty(); }, 5000));
+    QVERIFY(!root->property("ready").toBool());
+    root->setProperty("rejectCapture", false);
+    for (double ratio : {0.75, 0.5}) {
+        root->setProperty("resolution", ratio);
+        QVERIFY2(awaitEvent([&] { return root->property("ready").toBool(); }, 5000),
+                 qPrintable(root->property("error").toString()));
+        const auto pixels = read();
+        QVERIFY(std::count_if(pixels.begin(), pixels.end(),
+                              [](char value) { return uchar(value) > 32; }) > 1000);
+    }
     QVERIFY(!session.window.handle());
+}
+
+void FoliaOffscreenTest::monetPainterRetirement()
+{
+    // ImageCapture requires an exposed window. Exercise the painter itself
+    // with an immutable local input and no native window or JPEG export.
+    OffscreenSession session;
+    QVERIFY(session.initialize(QSize(240, 135), 1));
+    QTemporaryDir folder;
+    QImage cover(64, 64, QImage::Format_RGB32);
+    cover.fill(Qt::green);
+    const auto path = folder.filePath("cover.png");
+    QVERIFY(cover.save(path));
+    QQmlEngine engine;
+    const QDir styles(qEnvironmentVariable("FOLIA_TEST_BLOOM_DIR"));
+    QQmlComponent component(&engine, QUrl::fromLocalFile(
+        styles.absoluteFilePath("../../backgrounds/monet/MonetPainter.qml")));
+    std::unique_ptr<QObject> painter(component.createWithInitialProperties({
+        {"sourceWidth", 64}, {"sourceHeight", 64}, {"source", QUrl::fromLocalFile(path)}}));
+    QVERIFY2(painter, qPrintable(component.errorString()));
+    auto *item = qobject_cast<QQuickItem *>(painter.get());
+    QVERIFY(item);
+    item->setParentItem(session.window.contentItem());
+    for (int round = 0; round < 2; ++round) {
+        QVERIFY(item->setProperty("live", true));
+        QVERIFY2(awaitEvent([&] { return item->property("ready").toBool(); }, 5000),
+                 qPrintable(item->property("errorString").toString()));
+        QVERIFY(item->property("fboBytes").toDouble() > 0);
+        QVERIFY(item->setProperty("live", false));
+        session.frame();
+        QVERIFY(!item->property("ready").toBool());
+        QCOMPARE(item->property("fboBytes").toDouble(), 0.);
+    }
 }
 
 void FoliaOffscreenTest::virtualPresentationState()
@@ -652,7 +706,24 @@ void FoliaOffscreenTest::installedPlaybackPage()
         QRegularExpression("invalid context|TypeError:|ReferenceError:|is not a function"));
     configureUiTypography();
     auto mode = qEnvironmentVariable("FOLIA_PERF_MODE", "classic");
-    Host host;
+    const auto reset = qEnvironmentVariable("FOLIA_TEST_RESET");
+    const auto profile =
+        reset.isEmpty() ? QString() : qEnvironmentVariable("FOLIA_TEST_RESET_PROFILE");
+    const QHash<QString, QString> animationKeys{
+        {"classic", "classicEnableWordRotation"}, {"lumiere", "lumiereLightIntensity"},
+        {"fume", "fumeHeroScale"}, {"hanabi", "hanabiSparkAmount"},
+        {"diorama", "dioramaCameraSpeed"}, {"metaphor", "metaphorCutPace"}};
+    const auto animationKey = animationKeys.value(mode);
+    if (!reset.isEmpty())
+        QVERIFY(!animationKey.isEmpty());
+    const QList<QPair<QString, QVariant>> expected{
+        {animationKey, mode == "classic" ? QVariant(true) : QVariant(1.)},
+        {"backgroundMode", "latent"}, {"fontFamilies", QVariantList{"follow"}},
+        {"subtitleFontScale", 1.}, {"animationIntensity", "normal"}};
+    const bool restarting = reset == "restart";
+    if (restarting)
+        QVERIFY(!profile.isEmpty() && QFile::exists(profile + "/settings.ini"));
+    Host host({}, false, nullptr, profile);
     host.shell.attachPlayback(host.playback);
     host.shell.attachTheme(host.theme);
     host.theme.setMotionEnabled(true);
@@ -665,14 +736,20 @@ void FoliaOffscreenTest::installedPlaybackPage()
     const auto font = qEnvironmentVariable("FOLIA_PERF_FONT", "PingFang SC");
     QVERIFY(QFontDatabase::hasFamily(font));
     host.theme.setLyricFont(font);
-    host.runtime.importDirectory(qEnvironmentVariable("FOLIA_TEST_PACKAGE"));
+    if (!restarting)
+        host.runtime.importDirectory(qEnvironmentVariable("FOLIA_TEST_PACKAGE"));
     QString installation;
     QTRY_VERIFY_WITH_TIMEOUT(
         !(installation = host.runtime.installationForId("folia-lyrics-skin")).isEmpty(), 10000);
     QTRY_VERIFY_WITH_TIMEOUT(!host.runtime.loading(), 10000);
     QCOMPARE(host.runtime.state(installation), PluginRuntime::Active);
     auto *entry = host.theme.extensions()->entries("skin").first();
-    if (mode != "native") {
+    if (restarting) {
+        const auto values = entry->configuration()->values();
+        QCOMPARE(values.value("mode").toString(), mode);
+        for (const auto &[key, value] : expected)
+            QCOMPARE(values.value(key), value);
+    } else if (mode != "native") {
         QVariantMap values;
         const auto settingsFile = qEnvironmentVariable("FOLIA_TEST_SETTINGS");
         if (!settingsFile.isEmpty()) {
@@ -680,6 +757,12 @@ void FoliaOffscreenTest::installedPlaybackPage()
             QVERIFY(file.open(QIODevice::ReadOnly));
             values = QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
             QVERIFY(!values.isEmpty());
+        }
+        if (!reset.isEmpty()) {
+            values[animationKey] = mode == "classic" ? QVariant(false) : QVariant(0.9);
+            values["backgroundMode"] = "common";
+            values["subtitleFontScale"] = 1.1;
+            values["animationIntensity"] = "calm";
         }
         values["mode"] = mode;
         values["fontFamilies"] = QVariantList{font};
@@ -720,7 +803,8 @@ Item {
     // Shared readiness resolves the production page through the owning window.
     window->setProperty("presentationPage", root->property("presentationPage"));
     const auto track = audioFixture(host);
-    host.playback.setVolume(1);
+    const bool silent = !reset.isEmpty() || qEnvironmentVariableIsSet("FOLIA_TEST_SILENT");
+    host.playback.setVolume(silent ? 0 : 1);
     host.playback.playTracks({track}, 0, "Authored benchmark", "folia-benchmark");
     QVERIFY2(awaitEvent([&] { return host.playback.playing() && !host.playback.loading(); }, 10000),
              qPrintable(host.playback.errorMessage()));
@@ -832,6 +916,81 @@ Item {
     }
     QVERIFY(initialReady);
     const auto preparationMs = preparation.elapsed();
+    if (restarting) {
+        // Observe the persisted skin before making any configuration changes.
+        QVERIFY(visual(window->contentItem(), "foliaPlaybackPage"));
+        QVERIFY(host.runtime.setEnabled(installation, false));
+        QVERIFY(awaitEvent([&] {
+            return host.runtime.state(installation) == PluginRuntime::Disabled &&
+                   !visual(window->contentItem(), "foliaPlaybackPage");
+        }, 30000));
+        session.frame();
+        return;
+    }
+    if (!reset.isEmpty()) {
+        QTest::failOnWarning(QRegularExpression("Folia presentation failed|Binding loop detected"));
+        if (mode == "fume") {
+            auto *page = nativeObject(root->property("presentationPage"));
+            QVERIFY(page && page->setProperty("uiScale", 1.25));
+            session.frame();
+            QVERIFY(awaitReadyFrame(30000));
+            auto *stage = visual(window->contentItem(), "foliaVisualizerStage");
+            QVERIFY(stage);
+            auto *renderer = nativeObject(stage->property("renderer"));
+            QVERIFY(renderer && renderer->property("outerScale").toDouble() >= 1.25);
+        }
+        auto *picker = visual(window->contentItem(), "foliaStylePicker");
+        QVERIFY(picker);
+        QVERIFY(QMetaObject::invokeMethod(picker, "clicked"));
+        QVERIFY(awaitEvent([&] { return visual(window->contentItem(), "foliaStudioResetTab"); },
+                           10000));
+        auto *studio = visual(window->contentItem(), "foliaStyleStudio");
+        auto *preview = visual(studio, "foliaStudioPreview");
+        auto *tabs = visual(studio, "foliaStudioTabs");
+        auto *resetButton = visual(studio, "foliaStudioResetTab");
+        QVERIFY(studio && preview && tabs && resetButton);
+        auto *config = entry->configuration();
+        for (int tab = 0; tab < expected.size(); ++tab) {
+            const auto &[key, value] = expected[tab];
+            QVERIFY(config->values().value(key) != value);
+            QVERIFY(QMetaObject::invokeMethod(tabs, "picked", Q_ARG(int, tab)));
+            QVERIFY2(awaitEvent([&] { return preview->property("renderReady").toBool(); }, 30000),
+                     qPrintable(preview->property("errorString").toString()));
+            QPointer<EchoMusic::EchoPluginOperation> sampling;
+            if (tab == 4) {
+                auto *theme = visual(studio, "foliaThemeSettings");
+                QVERIFY(theme);
+                sampling = new EchoMusic::EchoPluginOperation(studio);
+                QVERIFY(theme->setProperty("_operation", QVariant::fromValue(sampling.data())));
+            }
+            QVERIFY(QMetaObject::invokeMethod(resetButton, "clicked"));
+            if (tab == 4)
+                QVERIFY(sampling && sampling->state() == EchoMusic::EchoPluginOperation::Canceled);
+            // The Studio command is queued before the host reports busy.
+            QVERIFY2(awaitEvent([&] {
+                return config->values().value(key) == value && !config->busy() &&
+                       preview->property("renderReady").toBool();
+            }, 30000), qPrintable(key));
+            session.frame();
+            QCOMPARE(config->values().value("mode").toString(), mode);
+            QVERIFY(preview->property("errorString").toString().isEmpty());
+        }
+        QCOMPARE(config->values().value("fontFamilies").toList(), QVariantList{"follow"});
+        QVERIFY(config->values().value("themeMode").toString() != "ai");
+        auto *dialog = nativeObject(studio->property("dialog"));
+        QVERIFY(dialog && QMetaObject::invokeMethod(dialog, "close"));
+        QVERIFY(awaitEvent([&] { return !visual(window->contentItem(), "foliaStyleStudio"); },
+                           10000));
+        QVERIFY(awaitReadyFrame(30000));
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "closePlayback"));
+        QVERIFY(awaitEvent([&] { return !visual(window->contentItem(), "foliaPlaybackPage"); },
+                           10000));
+        QCOMPARE(presentationResources(window)["floatTextureCount"].toInt(), 0);
+        QCOMPARE(presentationResources(window)["glyphRunCount"].toInt(), 0);
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "openPlayback"));
+        QVERIFY(awaitReadyFrame(30000));
+        return;
+    }
     if (qEnvironmentVariableIsSet("FOLIA_TEST_STYLE_REENTRY")) {
         QTest::failOnWarning(QRegularExpression("Folia presentation failed"));
         QTest::failOnWarning(QRegularExpression("Binding loop detected"));

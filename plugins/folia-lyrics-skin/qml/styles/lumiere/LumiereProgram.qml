@@ -41,9 +41,10 @@ Item {
     property bool _completed: false
     function stop(): void {
         ++_generation;
-        if (_operation)
-            _operation.cancel();
+        const retiringOperation = _operation;
         _operation = null;
+        if (retiringOperation)
+            retiringOperation.cancel();
         piecesCompletion.stop();
         retry.stop();
         step.stop();

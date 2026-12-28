@@ -44,6 +44,8 @@ ColumnLayout {
         if (!operation || operation.state < EchoPluginOperation.Succeeded)
             return;
         _operation = null;
+        if (operation.state === EchoPluginOperation.Canceled)
+            return;
         // The reference uses its built-in random palette when the cover cannot be decoded.
         acceptPixels(operation.state === EchoPluginOperation.Succeeded ? Array.from(operation.result.pixels) : []);
     }
@@ -65,8 +67,15 @@ ColumnLayout {
         });
         _editor.open();
     }
-    Component.onDestruction: if (_operation)
-        _operation.cancel()
+    function cancelGeneration(): void {
+        // cancel() emits completed synchronously. A retired cover must never
+        // publish the fallback palette over the newly reset theme.
+        const operation = _operation;
+        _operation = null;
+        if (operation)
+            operation.cancel();
+    }
+    Component.onDestruction: cancelGeneration()
     Connections {
         target: root._operation
         function onCompleted(): void {

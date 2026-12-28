@@ -128,9 +128,27 @@ Item {
         visible: false
         live: root.phase === 'capture'
         onScheduledUpdateCompleted: if (root.phase === 'freeze') {
+            if (!inputs.item || !inputs.item.pipelineReady || inputs.item.errorString) {
+                root._error = (inputs.item && inputs.item.errorString) || 'Glyph capture lost its inputs';
+                root.phase = 'error';
+                deadline.stop();
+                return;
+            }
             root._retiringBytes = root.temporaryReservation;
             root._frames = 0;
             root.phase = 'retire';
+        }
+    }
+    // A prepared glyph may have no plane in the current frame. Keep the
+    // capture sampled until Qt confirms completion, even during a settings swap.
+    Loader {
+        active: root.live && root.linearOutput && root.bakeActive
+        sourceComponent: ShaderEffect {
+            width: 1
+            height: 1
+            property var source: retained
+            property real outputAlpha: 0
+            fragmentShader: Qt.resolvedUrl('../lumiere/glyph-prime.frag.qsb')
         }
     }
     Connections {
