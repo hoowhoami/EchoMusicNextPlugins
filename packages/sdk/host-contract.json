@@ -135,7 +135,8 @@
     "sharing",
     "pluginsRead",
     "pluginsControl",
-    "nativeTouchpad"
+    "nativeTouchpad",
+    "dspInstall"
   ],
   "contexts": ["main"],
   "features": [
@@ -242,6 +243,7 @@
     "plugins.catalog",
     "plugins.commands",
     "plugins.management",
+    "audio.dsp.install",
     "audio.spectrum",
     "audio.spectrum.frames",
     "ui.surfaces",
@@ -299,7 +301,7 @@
     "sharing.operations",
     "text.segmentation"
   ],
-  "hostVersion": "0.1.17",
+  "hostVersion": "0.1.18",
   "module": "echo:plugin-sdk",
   "packageFormat": "echomod",
   "platform": "macos",
@@ -1228,7 +1230,14 @@
     },
     "EchoPluginAudio": {
       "enums": [],
-      "methods": [],
+      "methods": [
+        {
+          "name": "installDspEngine",
+          "parameters": ["QString", "QString"],
+          "returnType": "EchoMusic::EchoPluginOperation*",
+          "signal": false
+        }
+      ],
       "properties": [
         {
           "constant": true,

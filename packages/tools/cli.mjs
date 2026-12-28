@@ -188,6 +188,7 @@ try {
         'pluginOptionalBusinessResponses',
       ];
       const managementTests = [
+        'bundledDspEngineInstallation',
         'installedPluginDirectoryAndControl',
         'installedPluginAuthorizationAndLifetime',
         'installedPluginDependencyProtection',

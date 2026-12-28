@@ -311,3 +311,35 @@ function attachPad(
 `getStatus()` 返回权限声明 `declared`、平台支持 `supported`、设备存在 `devicePresent`、当前能否订阅 `available`、共享服务读取状态 `reading` 和原因 `reason`。读取状态不代表当前窗口正在收帧。两种订阅均返回可 `dispose()` 的租约。未声明能力、平台或设备不可用时返回 `null`，通过 `onError(message)` 报告。激活期间的订阅在激活提交时生效。已订阅后设备断开会中断本次手势并报告错误，重新连接后可继续使用现有租约。
 
 只向插件所属的焦点窗口投递。手势中失焦、隐藏、切换账号或停用时，原始订阅补空数组，手势订阅收到 `cancel`。切换账号、停用会回收租约。手动释放后没有后续回调，调用方应自行清除交互状态。最后一个使用者退出后，宿主注销输入并释放设备描述数据。
+
+## 安装音效引擎
+
+插件可以随包携带原生 DSP 动态库。用户从插件的安装按钮发起授权，无需另行选择本地文件。插件激活完成后再调用。将下面的声明合并到清单，保留已有的能力和版本范围。示例是 macOS Apple Silicon 单平台包。
+
+```json
+{
+  "requires": {
+    "hostVersion": ">=0.1.18",
+    "sdkVersion": ">=1.0.0 <2.0.0",
+    "platforms": ["macos-arm64"],
+    "features": ["lifecycle", "operations", "manifest.platforms", "audio.dsp.install"]
+  },
+  "capabilities": ["dspInstall"]
+}
+```
+
+在 `plugin.config.json` 的 `assets` 中包含 `engines`。构建时对最终入包的动态库计算 SHA-256，例如用 `shasum -a 256 engines/engine.dylib`。把输出的 64 位十六进制摘要传给安装操作。
+
+```ts
+import { awaitOperation, type EchoPluginContext } from 'echo:plugin-sdk';
+
+export async function installEngine(ctx: EchoPluginContext, sha256: string) {
+  const engine = await awaitOperation(ctx.audio.installDspEngine('engines/engine.dylib', sha256));
+  return engine.name;
+}
+```
+
+- `path` 从插件包根目录起算，用正斜线分隔，最长 512 个 UTF-16 代码单元。使用当前平台的单个独立动态库，Windows 为 `.dll`，macOS 为 `.dylib`，Linux 为 `.so`。包仍受 128 MiB 总量限制。不要传 URL、外部绝对路径、私有目录或符号链接。
+- 首次调用由宿主提示用户，授权绑定到安装实例、插件内容、库路径和摘要。不要用 `permissions.request` 预申请。宿主先核对复制后的字节，再加载动态库检查 ABI。原生代码会在宿主进程运行，摘要只用于一致性校验。只分发可信且有权分发的库。
+- 成功时返回 `{ id, name, version }`，表示引擎目录已更新。用户通过“音效”页顶部的选择框切换。更新正在使用的引擎前先切回内置引擎。撤权、停用或卸载插件保留已安装引擎，用户可在“设置 → 音效管理”移除。
+- 用户拒绝返回 `PermissionDenied`，忙时返回 `Busy`，库不合规或安装失败返回 `InstallFailed`。等待中的操作可调用 `cancel()`，切换账号、停用或撤权也取消未完成的操作。已进入目录提交的写入可完成，不会自动重试。

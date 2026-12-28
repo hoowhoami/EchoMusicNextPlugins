@@ -25,3 +25,21 @@ test('plugin management requires opt-in and control requires list access', async
   manifest.capabilities.push('pluginsControl');
   await validateManifest(manifest);
 });
+
+test('bundled DSP installation negotiates a dedicated host feature', async () => {
+  const manifest = {
+    schemaVersion: 1,
+    format: 'echomod',
+    id: 'engine-fixture',
+    name: 'Engine fixture',
+    version: '1.0.0',
+    kind: 'qml-js',
+    entry: 'entry.mjs',
+    contexts: ['main'],
+    requires: { hostVersion: '>=0.1.0', sdkVersion: '>=1.0.0', features: ['lifecycle'] },
+    capabilities: ['dspInstall'],
+  };
+  await assert.rejects(validateManifest(manifest), /dspInstall requires audio.dsp.install/);
+  manifest.requires.features.push('audio.dsp.install');
+  await validateManifest(manifest);
+});

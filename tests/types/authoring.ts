@@ -91,6 +91,16 @@ process.exit(0);
 // @ts-expect-error Business UI is Qt Quick, with no DOM.
 document.createElement('div');
 
+export function installEngine(ctx: EchoPluginContext, path: string, sha256: string) {
+  const install = ctx.audio.installDspEngine(path, sha256);
+  const id: string | undefined = install.result?.id;
+  // @ts-expect-error Installation does not disclose host filesystem paths.
+  install.result?.path;
+  // @ts-expect-error A file-specific digest is required.
+  ctx.audio.installDspEngine(path);
+  return id;
+}
+
 export function spectrumTypes(ctx: EchoPluginContext) {
   const sub = ctx.audio.spectrum.subscribe({
     fps: 30,

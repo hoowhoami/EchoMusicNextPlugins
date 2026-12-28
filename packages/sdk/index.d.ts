@@ -895,6 +895,7 @@ declare module 'echo:plugin-sdk' {
     | 'navigation'
     | 'pluginsRead'
     | 'pluginsControl'
+    | 'dspInstall'
     | 'hostSettings'
     | 'cover'
     | 'appearance'
@@ -2434,7 +2435,14 @@ declare module 'echo:plugin-sdk' {
       options?: GpuReadbackOptions,
     ): EchoPluginOperation<GpuReadback> | null;
   }
+  export interface InstalledDspEngine {
+    readonly id: string;
+    readonly name: string;
+    readonly version: string;
+  }
   export interface EchoPluginAudio {
+    /** Install a bundled native library after file-specific authorization. Does not switch playback. */
+    installDspEngine(path: string, sha256: string): EchoPluginOperation<InstalledDspEngine>;
     readonly spectrum: EchoPluginSpectrum;
   }
   export interface UiModelRow {

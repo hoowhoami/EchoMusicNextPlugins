@@ -63,6 +63,11 @@ export async function validateManifest(manifest, contract) {
   )
     throw new Error('pluginsControl requires pluginsRead');
   if (
+    manifest.capabilities.includes('dspInstall') &&
+    !manifest.requires.features.includes('audio.dsp.install')
+  )
+    throw new Error('dspInstall requires audio.dsp.install');
+  if (
     manifest.capabilities.includes('pluginsRead') &&
     !manifest.requires.features.includes('plugins.management')
   )
