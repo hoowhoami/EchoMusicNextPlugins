@@ -31,6 +31,22 @@ SDK协议当前1.0.0，QML模块URI保留EchoMusic.PluginSdk 1.0。
 通过正式可执行文件的 `--plugin-dir /absolute/package/path` 导入可信本地目录或 `.echomod`，可重复传入。包在工作线程验证和复制；安装目录、私有数据、发布和平台声明见[包与依赖](plugin-packages.md)。拒绝包内符号链接、路径越界、qmldir 原生 plugin 声明、超过 128 MiB 或 4096 文件的包。
 退出后从安装副本恢复，不需要原始源码目录继续存在。`PluginRuntime.reload(installationId)` 会先停用和排空旧 scope，再重新采集该来源，按摘要发布新版本；启用偏好和安装身份保留。不提供旧Vue/Electron插件兼容。正式管理/源/分享及开发目录/.echomod/批量安装、更新/卸载已接入；更新失败同时回滚安装代码和私有数据，外部授权目录不回滚。
 
+## 卸载时删除私有数据
+
+在 `manifest.json` 的 `requires.features` 中加入 `storage.removeOnUninstall`，卸载确认框就会默认勾选“同时删除插件私有数据”。例如，使用私有键值存储的插件可以这样声明：
+
+```json
+{
+  "requires": {
+    "hostVersion": ">=0.1.18",
+    "sdkVersion": ">=1.0.0",
+    "features": ["lifecycle", "storage", "storage.removeOnUninstall"]
+  }
+}
+```
+
+省略时默认保留。用户可以在确认前改选，取消卸载会放弃这次选择。该声明无需额外权限，和 `audio.dsp.removeOnUninstall` 分别控制两个选项。删除仅涉及插件私有数据，授权目录中的文件会保留。不支持该 feature 的宿主会将声明它的包判为不兼容。
+
 ## 识别开机自启动
 
 `ctx.autoStarted` 是当前宿主进程的只读布尔值。依赖该字段时，在清单 `requires.features` 声明 `app.autoStarted`，无需额外权限。兼容旧宿主的插件可以先检查支持情况。

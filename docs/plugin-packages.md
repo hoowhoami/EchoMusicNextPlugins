@@ -15,6 +15,8 @@ SDK/tools1.0.0正式生成`.echomod`文件；普通开发目录仍用于编辑�
 | 官方发布包   | GitHub Release 通用包或分平台附件，地址和哈希见作者 manifest 的 `distribution`           |
 | 临时构建输出 | `dist/`，不作为第二类扩展或安装状态                                                      |
 
+在 `requires.features` 中声明 [`storage.removeOnUninstall`](sdk.md#卸载时删除私有数据) 可让卸载确认框默认勾选删除插件私有数据。省略时默认保留，最终以用户选择为准。
+
 原生 DSP 使用独立音频 ABI 与生命周期。插件可将动态库作为资产打入对应平台的包，经用户授权后[安装音效引擎](sdk.md#安装音效引擎)。声明 `audio.dsp.removeOnUninstall` 可在卸载时默认勾选删除该插件独占的引擎。
 
 ```sh

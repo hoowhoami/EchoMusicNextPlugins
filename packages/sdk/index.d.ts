@@ -22,6 +22,8 @@ declare module 'echo:plugin-sdk' {
     requires: {
       hostVersion: string;
       sdkVersion: string;
+      /** storage.removeOnUninstall preselects private data removal in the uninstall dialog.
+       * The user can change this independently of audio.dsp.removeOnUninstall. */
       features: string[];
       /** Omit for all platforms. Requires the manifest.platforms feature. */
       platforms?: PluginPlatform[] | PluginTarget[];
