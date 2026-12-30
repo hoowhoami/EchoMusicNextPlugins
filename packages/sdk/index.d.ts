@@ -2441,7 +2441,8 @@ declare module 'echo:plugin-sdk' {
     readonly version: string;
   }
   export interface EchoPluginAudio {
-    /** Install a bundled native library after file-specific authorization. Does not switch playback. */
+    /** Install a bundled native library after file-specific authorization. Does not switch playback.
+     * Declare audio.dsp.removeOnUninstall to preselect removal of exclusive engines at uninstall. */
     installDspEngine(path: string, sha256: string): EchoPluginOperation<InstalledDspEngine>;
     readonly spectrum: EchoPluginSpectrum;
   }

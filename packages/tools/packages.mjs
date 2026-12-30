@@ -63,6 +63,11 @@ export async function validateManifest(manifest, contract) {
   )
     throw new Error('pluginsControl requires pluginsRead');
   if (
+    manifest.requires.features.includes('audio.dsp.removeOnUninstall') &&
+    !manifest.capabilities.includes('dspInstall')
+  )
+    throw new Error('audio.dsp.removeOnUninstall requires dspInstall capability');
+  if (
     manifest.capabilities.includes('dspInstall') &&
     !manifest.requires.features.includes('audio.dsp.install')
   )

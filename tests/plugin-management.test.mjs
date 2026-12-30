@@ -42,4 +42,10 @@ test('bundled DSP installation negotiates a dedicated host feature', async () =>
   await assert.rejects(validateManifest(manifest), /dspInstall requires audio.dsp.install/);
   manifest.requires.features.push('audio.dsp.install');
   await validateManifest(manifest);
+  manifest.requires.features.push('audio.dsp.removeOnUninstall');
+  await validateManifest(manifest);
+  await assert.rejects(
+    validateManifest({ ...manifest, capabilities: [] }),
+    /audio.dsp.removeOnUninstall requires dspInstall/,
+  );
 });

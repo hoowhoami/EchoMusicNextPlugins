@@ -244,6 +244,7 @@
     "plugins.commands",
     "plugins.management",
     "audio.dsp.install",
+    "audio.dsp.removeOnUninstall",
     "audio.spectrum",
     "audio.spectrum.frames",
     "ui.surfaces",

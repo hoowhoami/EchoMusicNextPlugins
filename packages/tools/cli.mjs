@@ -189,6 +189,7 @@ try {
       ];
       const managementTests = [
         'bundledDspEngineInstallation',
+        'bundledDspEngineRemoval',
         'installedPluginDirectoryAndControl',
         'installedPluginAuthorizationAndLifetime',
         'installedPluginDependencyProtection',
